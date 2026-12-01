@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>排課與帳務管理系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+          colors: {
+            morandi: {
+              bg: '#F7F8FA',
+              card: '#FFFFFF',
+              text: '#2C353D',
+              muted: '#6E7A8A',
+              border: '#E5E9F0',
+              primary: '#4A6B82',
+              primaryHover: '#3A5568',
+              sage: '#6B8E78',
+              terracotta: '#C87A68',
+              ochre: '#C99E59',
+              lavender: '#8A7E9E',
+              slate: '#738290'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-morandi-bg text-morandi-text font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-morandi-border sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-morandi-primary text-white flex items-center justify-center shadow-sm">
+          <i class="fa-regular fa-calendar-check text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-morandi-text">排課與帳務管理</h1>
+          <p class="text-xs text-morandi-muted hidden sm:block">簡約高效的課程排程與收入統計</p>
+        </div>
+      </div>
+
+      <!-- 月份切換器 -->
+      <div class="flex items-center gap-2 bg-morandi-bg p-1.5 rounded-xl border border-morandi-border">
+        <button id="prevMonthBtn" class="w-8 h-8 rounded-lg flex items-center justify-center text-morandi-text hover:bg-white hover:shadow-xs transition" title="上個月">
+          <i class="fa-solid fa-chevron-left text-xs"></i>
+        </button>
+        <div class="px-2 sm:px-3 font-semibold text-sm sm:text-base min-w-[110px] text-center" id="currentMonthDisplay">
+          2026年 12月
+        </div>
+        <button id="nextMonthBtn" class="w-8 h-8 rounded-lg flex items-center justify-center text-morandi-text hover:bg-white hover:shadow-xs transition" title="下個月">
+          <i class="fa-solid fa-chevron-right text-xs"></i>
+        </button>
+        <button id="todayBtn" class="hidden md:inline-block text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white text-morandi-primary border border-morandi-border hover:bg-gray-50 transition ml-1">
+          本月
+        </button>
+      </div>
+
+      <!-- 新增排課按鈕 -->
+      <div class="flex items-center gap-2">
+        <button id="openAddModalBtn" class="bg-morandi-primary hover:bg-morandi-primaryHover text-white font-medium text-sm px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-plus"></i>
+          <span class="hidden sm:inline">新增排課</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. 月份統計儀表板 -->
+    <section aria-label="月份統計數據" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- 卡片 1: 總排課堂數 -->
+      <div class="bg-white rounded-2xl p-5 border border-morandi-border shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-morandi-muted">本月排課堂數</span>
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-layer-group text-sm"></i>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span class="text-2xl sm:text-3xl font-bold text-morandi-text" id="statTotalClasses">0</span>
+          <span class="text-xs text-morandi-muted">堂</span>
+        </div>
+        <div class="mt-2 text-xs text-morandi-muted flex items-center gap-2">
+          <span class="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-medium">
+            已完成 <strong id="statCompletedClasses">0</strong>
+          </span>
+          <span class="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md font-medium">
+            已排課 <strong id="statScheduledClasses">0</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- 卡片 2: 課程總營業額 -->
+      <div class="bg-white rounded-2xl p-5 border border-morandi-border shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-morandi-muted">課程總營業額</span>
+          <span class="w-8 h-8 rounded-lg bg-blue-50 text-morandi-primary flex items-center justify-center">
+            <i class="fa-solid fa-sack-dollar text-sm"></i>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-1">
+          <span class="text-sm font-semibold text-morandi-muted">NT$</span>
+          <span class="text-2xl sm:text-3xl font-bold text-morandi-text" id="statTotalRevenue">0</span>
+        </div>
+        <div class="mt-2 text-xs text-morandi-muted">
+          含已排課與已完成 (不含取消)
+        </div>
+      </div>
+
+      <!-- 卡片 3: 實拿總收入 -->
+      <div class="bg-white rounded-2xl p-5 border border-morandi-border shadow-xs flex flex-col justify-between relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-morandi-muted">教練實拿總收入</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <i class="fa-solid fa-wallet text-sm"></i>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-1">
+          <span class="text-sm font-semibold text-emerald-700">NT$</span>
+          <span class="text-2xl sm:text-3xl font-bold text-emerald-700" id="statNetIncome">0</span>
+        </div>
+        <div class="mt-2 text-xs text-emerald-700/80 font-medium">
+          實收達成率：<span id="statCompletedIncome">NT$ 0</span> (已完成)
+        </div>
+      </div>
+
+      <!-- 卡片 4: 抽成/場地費總額 -->
+      <div class="bg-white rounded-2xl p-5 border border-morandi-border shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-morandi-muted">抽成 / 場地費</span>
+          <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center">
+            <i class="fa-solid fa-building-user text-sm"></i>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-1">
+          <span class="text-sm font-semibold text-morandi-muted">NT$</span>
+          <span class="text-2xl sm:text-3xl font-bold text-rose-700" id="statCommission">0</span>
+        </div>
+        <div class="mt-2 text-xs text-morandi-muted">
+          佔總營業額 <span id="statCommissionRatio" class="font-semibold">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 篩選工具列與檢視切換 -->
+    <section class="bg-white rounded-2xl p-4 border border-morandi-border shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <!-- 搜尋與篩選 -->
+      <div class="flex flex-wrap items-center gap-3 flex-1">
+        <!-- 學生搜尋 -->
+        <div class="relative flex-1 min-w-[160px] max-w-xs">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-morandi-muted text-sm"></i>
+          <input type="text" id="filterStudentInput" placeholder="搜尋學生姓名或備註..." class="w-full pl-9 pr-3 py-2 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 focus:border-morandi-primary transition">
+        </div>
+
+        <!-- 地點篩選 -->
+        <select id="filterLocationSelect" class="py-2 px-3 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 focus:border-morandi-primary transition">
+          <option value="ALL">所有上課地點</option>
+        </select>
+
+        <!-- 狀態篩選 -->
+        <select id="filterStatusSelect" class="py-2 px-3 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 focus:border-morandi-primary transition">
+          <option value="ALL">所有課程狀態</option>
+          <option value="scheduled">已排課</option>
+          <option value="completed">已完成</option>
+          <option value="cancelled">請假/取消</option>
+        </select>
+
+        <!-- 管理地點按鈕 -->
+        <button id="openLocationManagerBtn" class="py-2 px-3 text-sm font-medium text-morandi-primary bg-blue-50/70 hover:bg-blue-100/70 rounded-xl transition flex items-center gap-1.5">
+          <i class="fa-solid fa-location-dot"></i>
+          <span>地點設定</span>
+        </button>
+
+        <!-- EST 吃睡練 級距表按鈕 -->
+        <button id="openEstTierModalBtn" class="py-2 px-3 text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 rounded-xl transition flex items-center gap-1.5">
+          <i class="fa-solid fa-table-list"></i>
+          <span>EST 級距表</span>
+        </button>
+      </div>
+
+      <!-- 檢視切換與更多工具 -->
+      <div class="flex items-center justify-between md:justify-end gap-3">
+        <!-- 月曆/列表切換 -->
+        <div class="inline-flex bg-morandi-bg p-1 rounded-xl border border-morandi-border">
+          <button id="viewCalendarBtn" class="px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 bg-white text-morandi-primary shadow-xs">
+            <i class="fa-regular fa-calendar"></i>
+            <span>月曆</span>
+          </button>
+          <button id="viewListBtn" class="px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 text-morandi-muted hover:text-morandi-text">
+            <i class="fa-solid fa-list-ul"></i>
+            <span>列表</span>
+          </button>
+        </div>
+
+        <!-- 更多操作下拉選單 -->
+        <div class="relative">
+          <button id="toolsMenuBtn" class="p-2.5 rounded-xl bg-morandi-bg hover:bg-gray-200/70 text-morandi-text border border-morandi-border transition" title="資料匯出與管理">
+            <i class="fa-solid fa-ellipsis-vertical px-1"></i>
+          </button>
+          <div id="toolsDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-morandi-border py-1.5 z-40">
+            <button id="exportCsvBtn" class="w-full text-left px-4 py-2 text-sm text-morandi-text hover:bg-morandi-bg flex items-center gap-2">
+              <i class="fa-solid fa-file-csv text-emerald-600 w-4"></i> 匯出本月 CSV 報表
+            </button>
+            <button id="resetDemoBtn" class="w-full text-left px-4 py-2 text-sm text-morandi-text hover:bg-morandi-bg flex items-center gap-2">
+              <i class="fa-solid fa-rotate-left text-blue-600 w-4"></i> 重置為範例資料
+            </button>
+            <hr class="my-1 border-morandi-border">
+            <button id="clearAllDataBtn" class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+              <i class="fa-solid fa-trash-can w-4"></i> 清空所有紀錄
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 地點顏色圖例快速提示條 -->
+    <div id="locationLegendBar" class="flex flex-wrap items-center gap-2 px-1">
+      <!-- 動態產生各地點顏色標籤 -->
+    </div>
+
+    <!-- 3. 主工作區：左側排程檢視 + 右側分析側邊欄 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側主區域 (8欄) -->
+      <div class="lg:col-span-8 space-y-4">
+        <!-- 月曆檢視容器 -->
+        <div id="calendarViewContainer" class="bg-white rounded-2xl border border-morandi-border shadow-xs overflow-hidden">
+          <!-- 星期標頭 -->
+          <div class="grid grid-cols-7 bg-morandi-bg border-b border-morandi-border text-center py-2.5 text-xs font-semibold text-morandi-muted">
+            <div class="text-rose-500">週日</div>
+            <div>週一</div>
+            <div>週二</div>
+            <div>週三</div>
+            <div>週四</div>
+            <div>週五</div>
+            <div class="text-morandi-primary">週六</div>
+          </div>
+          <!-- 日期格子網格 -->
+          <div id="calendarGrid" class="grid grid-cols-7 divide-x divide-y divide-morandi-border">
+            <!-- 動態產生日期格子 -->
+          </div>
+        </div>
+
+        <!-- 列表檢視容器 -->
+        <div id="listViewContainer" class="hidden space-y-3">
+          <!-- 動態產生排課卡片列表 -->
+        </div>
+      </div>
+
+      <!-- 右側統計分析側邊欄 (4欄) -->
+      <aside class="lg:col-span-4 space-y-6">
+        <!-- 各別地點收入與堂數分布 -->
+        <div class="bg-white rounded-2xl p-5 border border-morandi-border shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-morandi-text flex items-center gap-2">
+              <i class="fa-solid fa-map-pin text-morandi-primary"></i>
+              各地點收入分布
+            </h2>
+            <span class="text-xs text-morandi-muted">依實拿金額</span>
+          </div>
+          <div id="locationStatsList" class="space-y-3.5">
+            <!-- 動態產生各地點進度條統計 -->
+          </div>
+        </div>
+
+        <!-- 學生上課堂數與貢獻摘要 -->
+        <div class="bg-white rounded-2xl p-5 border border-morandi-border shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-morandi-text flex items-center gap-2">
+              <i class="fa-solid fa-user-graduate text-morandi-sage"></i>
+              本月學生堂數排行
+            </h2>
+            <span class="text-xs text-morandi-muted">不含取消</span>
+          </div>
+          <div id="studentStatsList" class="space-y-3">
+            <!-- 動態產生學生統計 -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 1：新增 / 編輯排課 Modal -->
+  <!-- ========================================== -->
+  <div id="scheduleModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-morandi-border overflow-hidden my-8">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-morandi-bg border-b border-morandi-border flex items-center justify-between">
+        <h3 id="scheduleModalTitle" class="text-lg font-bold text-morandi-text">新增排課紀錄</h3>
+        <button type="button" class="closeScheduleModal text-morandi-muted hover:text-morandi-text p-1 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Modal Form -->
+      <form id="scheduleForm" class="p-6 space-y-4">
+        <input type="hidden" id="editScheduleId">
+
+        <!-- 學生姓名 -->
+        <div>
+          <label class="block text-sm font-semibold text-morandi-text mb-1">學生姓名 <span class="text-rose-500">*</span></label>
+          <div class="relative">
+            <input type="text" id="inputStudentName" list="studentHistoryList" required placeholder="輸入或選擇學生姓名" class="w-full px-3.5 py-2.5 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 focus:border-morandi-primary transition">
+            <datalist id="studentHistoryList"></datalist>
+          </div>
+        </div>
+
+        <!-- 日期與時間 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-sm font-semibold text-morandi-text mb-1">上課日期 <span class="text-rose-500">*</span></label>
+            <input type="date" id="inputDate" required class="w-full px-3 py-2 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 focus:border-morandi-primary">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-morandi-text mb-1">開始時間 <span class="text-rose-500">*</span></label>
+            <input type="time" id="inputStartTime" required value="10:00" class="w-full px-3 py-2 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 focus:border-morandi-primary">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-morandi-text mb-1">結束時間 <span class="text-rose-500">*</span></label>
+            <input type="time" id="inputEndTime" required value="11:00" class="w-full px-3 py-2 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 focus:border-morandi-primary">
+          </div>
+        </div>
+
+        <!-- 上課地點 + 快速新增 -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-sm font-semibold text-morandi-text">上課地點 <span class="text-rose-500">*</span></label>
+            <button type="button" id="toggleQuickLocationBtn" class="text-xs font-medium text-morandi-primary hover:underline flex items-center gap-1">
+              <i class="fa-solid fa-plus-circle"></i> 快速新增地點
+            </button>
+          </div>
+          <select id="inputLocation" required class="w-full px-3.5 py-2.5 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 focus:border-morandi-primary">
+            <!-- 動態填入地點選項 -->
+          </select>
+
+          <!-- 快速新增地點摺疊區塊 -->
+          <div id="quickLocationBox" class="hidden mt-2 p-3 bg-blue-50/60 rounded-xl border border-blue-200/80 space-y-2.5">
+            <div class="text-xs font-semibold text-morandi-primary">新增自訂上課地點</div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="quickLocName" placeholder="例如：大安工作室、到府教學" class="flex-1 px-3 py-1.5 text-sm bg-white border border-morandi-border rounded-lg focus:outline-none">
+              <select id="quickLocRuleType" class="px-2.5 py-1.5 text-xs bg-white border border-morandi-border rounded-lg focus:outline-none text-morandi-text">
+                <option value="standard">一般計費 (單堂/百分比)</option>
+                <option value="est">EST 吃睡練 階梯規則</option>
+              </select>
+              <div class="flex items-center gap-1.5" id="quickColorPicker">
+                <!-- 動態產生顏色圓點 -->
+              </div>
+              <button type="button" id="saveQuickLocBtn" class="px-3 py-1.5 bg-morandi-primary text-white text-xs font-medium rounded-lg hover:bg-morandi-primaryHover whitespace-nowrap">
+                加入並選取
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 計費模式區塊 A：EST 吃睡練 專屬計費選項 -->
+        <div id="estBillingSection" class="hidden p-4 bg-emerald-50/50 rounded-2xl border border-emerald-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-dumbbell text-emerald-700"></i>
+              EST 吃睡練 專屬課程計費
+            </span>
+            <button type="button" id="formViewEstTableBtn" class="text-xs font-medium text-emerald-700 hover:underline">
+              查看級距表 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </button>
+          </div>
+
+          <!-- 課程類型選擇 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="estCourseTypeSelector">
+            <button type="button" data-est-type="1v1" class="est-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition text-center bg-emerald-700 text-white border-emerald-700 shadow-2xs">
+              <div>一般 1v1</div>
+              <div class="text-[10px] opacity-85 font-normal">依月堂數階梯</div>
+            </button>
+            <button type="button" data-est-type="trial_1v1" class="est-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition text-center bg-white text-morandi-text border-morandi-border hover:bg-emerald-50">
+              <div>體驗 1v1</div>
+              <div class="text-[10px] text-emerald-700 font-bold">固定 $400</div>
+            </button>
+            <button type="button" data-est-type="trial_1v2" class="est-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition text-center bg-white text-morandi-text border-morandi-border hover:bg-emerald-50">
+              <div>體驗 1v2</div>
+              <div class="text-[10px] text-emerald-700 font-bold">固定 $700</div>
+            </button>
+            <button type="button" data-est-type="1v2" class="est-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition text-center bg-white text-morandi-text border-morandi-border hover:bg-emerald-50">
+              <div>一般 1v2</div>
+              <div class="text-[10px] text-emerald-700 font-bold">固定 $600</div>
+            </button>
+          </div>
+          <input type="hidden" id="inputEstCourseType" value="1v1">
+
+          <!-- 1v1 體驗課是否計入累計堂數選項 (預設不計入，可勾選) -->
+          <div id="estTrialCountOption" class="hidden flex items-center gap-2 text-xs text-emerald-900 bg-white/80 px-3 py-2 rounded-xl border border-emerald-200/60">
+            <input type="checkbox" id="inputEstCountInTier" class="rounded text-emerald-700 focus:ring-emerald-600">
+            <label for="inputEstCountInTier" class="cursor-pointer select-none">將此堂體驗課計入本月 1v1 累計堂數級距</label>
+          </div>
+
+          <!-- 課程總收費輸入 + 當前預估級距提示 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-medium text-emerald-900/80 mb-1">課程總收費金額 (NT$)</label>
+              <input type="number" id="inputEstTotalAmount" min="0" step="10" value="1500" class="w-full px-3 py-2 text-sm bg-white border border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-600">
+            </div>
+            <div class="bg-white/90 px-3 py-2 rounded-xl border border-emerald-200/80 text-xs space-y-0.5">
+              <div class="text-morandi-muted">本月累計 1v1 有效堂數：</div>
+              <div class="font-bold text-emerald-800" id="estFormTierHint">第 1 堂（級距 $100/堂）</div>
+            </div>
+          </div>
+
+          <!-- EST 即時試算預覽 -->
+          <div class="pt-2 border-t border-emerald-200/80 flex items-center justify-between text-xs">
+            <div>
+              <span class="text-emerald-900/80">教練實拿抽成：</span>
+              <span class="font-bold text-emerald-700 text-sm" id="estPreviewNetAmount">NT$ 100</span>
+            </div>
+            <div>
+              <span class="text-emerald-900/80">場館/公司差額：</span>
+              <span class="font-semibold text-rose-600" id="estPreviewCommAmount">NT$ 1,400</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 計費模式區塊 B：一般地點計費模式切換與金額計算 -->
+        <div id="standardBillingSection" class="p-4 bg-morandi-bg rounded-2xl border border-morandi-border space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-semibold text-morandi-text">計費模式</label>
+            <div class="inline-flex bg-white p-1 rounded-xl border border-morandi-border">
+              <button type="button" id="modeSingleBtn" class="px-3 py-1 rounded-lg text-xs font-semibold transition bg-morandi-primary text-white">
+                單堂計算
+              </button>
+              <button type="button" id="modeCommissionBtn" class="px-3 py-1 rounded-lg text-xs font-semibold transition text-morandi-muted hover:text-morandi-text">
+                抽成計算 (%)
+              </button>
+            </div>
+          </div>
+
+          <input type="hidden" id="inputBillingMode" value="single">
+
+          <!-- 單堂計算欄位 -->
+          <div id="singleModeFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1">單堂課程總金額 (NT$) <span class="text-rose-500">*</span></label>
+              <input type="number" id="inputSingleTotal" min="0" step="10" value="1500" class="w-full px-3 py-2 text-sm bg-white border border-morandi-border rounded-xl focus:outline-none focus:border-morandi-primary">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1">場地費 / 固定扣除額 (NT$)</label>
+              <input type="number" id="inputSingleDeduction" min="0" step="10" value="0" placeholder="選填，無則填 0" class="w-full px-3 py-2 text-sm bg-white border border-morandi-border rounded-xl focus:outline-none focus:border-morandi-primary">
+            </div>
+          </div>
+
+          <!-- 抽成計算欄位 -->
+          <div id="commissionModeFields" class="hidden grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1">課程總金額 (NT$) <span class="text-rose-500">*</span></label>
+              <input type="number" id="inputCommTotal" min="0" step="10" value="1800" class="w-full px-3 py-2 text-sm bg-white border border-morandi-border rounded-xl focus:outline-none focus:border-morandi-primary">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1">教練實拿比例 (%) <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <input type="number" id="inputCommRate" min="0" max="100" step="1" value="70" class="w-full px-3 py-2 text-sm bg-white border border-morandi-border rounded-xl focus:outline-none focus:border-morandi-primary pr-8">
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-morandi-muted font-bold">%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 即時金額試算結果預覽 -->
+          <div class="pt-2 border-t border-morandi-border flex items-center justify-between text-xs">
+            <div>
+              <span class="text-morandi-muted">教練實拿：</span>
+              <span class="font-bold text-emerald-700 text-sm" id="previewNetAmount">NT$ 1,500</span>
+            </div>
+            <div>
+              <span class="text-morandi-muted">場地/公司抽成：</span>
+              <span class="font-semibold text-rose-600" id="previewCommAmount">NT$ 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 課程狀態與備註 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-sm font-semibold text-morandi-text mb-1">課程狀態</label>
+            <select id="inputStatus" class="w-full px-3 py-2.5 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:bg-white focus:outline-none focus:border-morandi-primary">
+              <option value="scheduled">🟡 已排課</option>
+              <option value="completed">🟢 已完成</option>
+              <option value="cancelled">⚪ 請假/取消</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-semibold text-morandi-text mb-1">課程備註 (選填)</label>
+            <input type="text" id="inputNote" placeholder="例如：一對一重訓、皮拉提斯、體驗課..." class="w-full px-3.5 py-2.5 text-sm bg-morandi-bg border border-morandi-border rounded-xl focus:bg-white focus:outline-none focus:border-morandi-primary">
+          </div>
+        </div>
+
+        <!-- 表單按鈕 -->
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-morandi-border">
+          <button type="button" class="closeScheduleModal px-4 py-2.5 rounded-xl text-sm font-medium text-morandi-muted hover:bg-morandi-bg transition">
+            取消
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-morandi-primary hover:bg-morandi-primaryHover text-white shadow-sm transition">
+            儲存排課
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 2：地點管理設定 Modal -->
+  <!-- ========================================== -->
+  <div id="locationModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-morandi-border overflow-hidden">
+      <div class="px-6 py-4 bg-morandi-bg border-b border-morandi-border flex items-center justify-between">
+        <h3 class="text-lg font-bold text-morandi-text">上課地點與標籤色管理</h3>
+        <button type="button" id="closeLocationModalBtn" class="text-morandi-muted hover:text-morandi-text p-1 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- 新增地點表單 -->
+        <form id="addLocationForm" class="space-y-3 bg-morandi-bg p-4 rounded-xl border border-morandi-border">
+          <div class="text-xs font-bold text-morandi-text">新增地點</div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="newLocNameInput" required placeholder="輸入地點名稱 (如：信義館)" class="flex-1 px-3 py-2 text-sm bg-white border border-morandi-border rounded-xl focus:outline-none focus:border-morandi-primary">
+            <select id="newLocRuleTypeSelect" class="px-3 py-2 text-xs bg-white border border-morandi-border rounded-xl focus:outline-none focus:border-morandi-primary">
+              <option value="standard">一般計算 (單堂/抽成)</option>
+              <option value="est">EST 吃睡練 階梯規則</option>
+            </select>
+            <button type="submit" class="px-4 py-2 bg-morandi-primary hover:bg-morandi-primaryHover text-white text-sm font-medium rounded-xl transition">
+              新增
+            </button>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <span class="text-xs text-morandi-muted">選擇標籤色：</span>
+            <div id="modalColorPicker" class="flex items-center gap-2">
+              <!-- 動態產生顏色選擇器 -->
+            </div>
+          </div>
+        </form>
+
+        <!-- 現有地點列表 -->
+        <div>
+          <div class="text-xs font-bold text-morandi-muted mb-2">已建立的地點（可切換計費規則）</div>
+          <div id="manageLocationsList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <!-- 動態產生現有地點 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 4：EST 吃睡練 抽成級距對照表與計算方式設定 Modal -->
+  <!-- ========================================== -->
+  <div id="estTierModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-morandi-border overflow-hidden my-8">
+      <div class="px-6 py-4 bg-emerald-50/80 border-b border-emerald-200/80 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center">
+            <i class="fa-solid fa-dumbbell"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-emerald-950">EST 吃睡練 抽成級距與費率表</h3>
+            <p class="text-xs text-emerald-800/80">本月即時累計堂數自動對照</p>
+          </div>
+        </div>
+        <button type="button" id="closeEstTierModalBtn" class="text-emerald-900/60 hover:text-emerald-950 p-1 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <!-- 本月目前進度摘要卡片 -->
+        <div class="bg-morandi-bg rounded-2xl p-4 border border-morandi-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs text-morandi-muted font-medium" id="estModalMonthLabel">本月 1v1 累計有效堂數</div>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span class="text-3xl font-bold text-emerald-700" id="estModalCurrentCount">0</span>
+              <span class="text-sm text-morandi-muted">堂</span>
+              <span class="ml-2 px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold" id="estModalCurrentRateBadge">
+                目前單價：$100 / 堂
+              </span>
+            </div>
+            <div class="text-xs text-morandi-muted mt-1.5" id="estModalNextTierHint">
+              距離下一級距 ($150/堂) 還差 11 堂
+            </div>
+          </div>
+
+          <!-- 計算模式切換開關 -->
+          <div class="bg-white p-3 rounded-xl border border-morandi-border space-y-1.5 shrink-0">
+            <div class="text-[11px] font-bold text-morandi-muted">1v1 級距計算方式</div>
+            <div class="flex flex-col gap-1.5">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-morandi-text cursor-pointer">
+                <input type="radio" name="estCalcModeRadio" value="progressive_tier" class="text-emerald-700 focus:ring-emerald-600">
+                <span>按累積順序分段累進 <span class="text-[10px] text-emerald-700 font-semibold">(每10堂滿額累計)</span></span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-morandi-text cursor-pointer">
+                <input type="radio" name="estCalcModeRadio" value="total_tier" class="text-emerald-700 focus:ring-emerald-600">
+                <span>全月達標統一級距</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 固定課程費率卡片區 -->
+        <div>
+          <h4 class="text-xs font-bold text-morandi-muted uppercase tracking-wider mb-2">1v1 以上及體驗課程固定抽成</h4>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-center">
+              <div class="text-xs font-semibold text-emerald-900">體驗 1v1</div>
+              <div class="text-lg font-bold text-emerald-700 mt-0.5">$400 <span class="text-xs font-normal">/ 堂</span></div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-center">
+              <div class="text-xs font-semibold text-emerald-900">體驗 1v2</div>
+              <div class="text-lg font-bold text-emerald-700 mt-0.5">$700 <span class="text-xs font-normal">/ 堂</span></div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-center">
+              <div class="text-xs font-semibold text-emerald-900">一般 1v2</div>
+              <div class="text-lg font-bold text-emerald-700 mt-0.5">$600 <span class="text-xs font-normal">/ 堂</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 0-150 堂完整階梯級距對照表 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold text-morandi-muted uppercase tracking-wider">一般 1v1 堂數階梯抽成對照表</h4>
+            <span class="text-[11px] text-emerald-700 font-medium">綠色高亮為本月目前所在級距</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="estTierTableGrid">
+            <!-- 動態渲染 15 個級距 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 3：自訂確認對話框 (取代 confirm) -->
+  <!-- ========================================== -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-morandi-border space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="confirmTitle" class="text-lg font-bold text-morandi-text">確認操作</h3>
+      </div>
+      <p id="confirmMessage" class="text-sm text-morandi-muted leading-relaxed">確定要執行此操作嗎？</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-morandi-muted hover:bg-morandi-bg transition">取消</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- JavaScript 邏輯 -->
+  <script>
+    /**
+     * 排課與帳務管理系統 - 核心邏輯 (含 EST 吃睡練 專屬階梯與費率引擎)
+     */
+    (function () {
+      // ==========================================
+      // 1. 預設色票庫與 EST 吃睡練 專屬階梯常數
+      // ==========================================
+      const COLOR_PALETTE = [
+        { id: 'sageGreen', name: '鼠尾草綠', bg: 'bg-emerald-100', text: 'text-emerald-800', border: 'border-emerald-300', dot: 'bg-emerald-600', hex: '#059669' },
+        { id: 'slateBlue', name: '霧霾藍', bg: 'bg-sky-100', text: 'text-sky-800', border: 'border-sky-300', dot: 'bg-sky-600', hex: '#0284c7' },
+        { id: 'terracotta', name: '赤陶橘', bg: 'bg-orange-100', text: 'text-orange-800', border: 'border-orange-300', dot: 'bg-orange-600', hex: '#ea580c' },
+        { id: 'lavender', name: '薰衣草紫', bg: 'bg-purple-100', text: 'text-purple-800', border: 'border-purple-300', dot: 'bg-purple-600', hex: '#9333ea' },
+        { id: 'rosePink', name: '乾燥玫瑰', bg: 'bg-rose-100', text: 'text-rose-800', border: 'border-rose-300', dot: 'bg-rose-600', hex: '#e11d48' },
+        { id: 'ochreGold', name: '琥珀黃', bg: 'bg-amber-100', text: 'text-amber-800', border: 'border-amber-300', dot: 'bg-amber-600', hex: '#d97706' },
+        { id: 'tealCyan', name: '湖水青', bg: 'bg-teal-100', text: 'text-teal-800', border: 'border-teal-300', dot: 'bg-teal-600', hex: '#0d9488' }
+      ];
+
+      // EST 吃睡練 0-150 堂階梯抽成對照表
+      const EST_TIERS = [
+        { min: 0, max: 10, rate: 100, label: '0-10 堂' },
+        { min: 11, max: 20, rate: 150, label: '11-20 堂' },
+        { min: 21, max: 30, rate: 200, label: '21-30 堂' },
+        { min: 31, max: 40, rate: 250, label: '31-40 堂' },
+        { min: 41, max: 50, rate: 300, label: '41-50 堂' },
+        { min: 51, max: 60, rate: 350, label: '51-60 堂' },
+        { min: 61, max: 70, rate: 450, label: '61-70 堂' },
+        { min: 71, max: 80, rate: 550, label: '71-80 堂' },
+        { min: 81, max: 90, rate: 625, label: '81-90 堂' },
+        { min: 91, max: 100, rate: 700, label: '91-100 堂' },
+        { min: 101, max: 110, rate: 775, label: '101-110 堂' },
+        { min: 111, max: 120, rate: 850, label: '111-120 堂' },
+        { min: 121, max: 130, rate: 925, label: '121-130 堂' },
+        { min: 131, max: 140, rate: 1000, label: '131-140 堂' },
+        { min: 141, max: Infinity, rate: 1075, label: '141-150+ 堂' }
+      ];
+
+      // EST 固定課程費率
+      const EST_FIXED_RATES = {
+        trial_1v1: { label: '體驗 1v1', rate: 400, defaultTotal: 800 },
+        trial_1v2: { label: '體驗 1v2', rate: 700, defaultTotal: 1400 },
+        '1v2': { label: '1v2', rate: 600, defaultTotal: 2200 },
+        '1v1': { label: '1v1', rate: null, defaultTotal: 1500 }
+      };
+
+      // 儲存鍵值
+      const STORAGE_KEYS = {
+        SCHEDULES: 'course_scheduler_records_v2',
+        LOCATIONS: 'course_scheduler_locations_v2',
+        SETTINGS: 'course_scheduler_settings_v2'
+      };
+
+      // ==========================================
+      // 2. 應用程式狀態 (State)
+      // ==========================================
+      const now = new Date();
+      let state = {
+        currentYear: now.getFullYear(),
+        currentMonth: now.getMonth(), // 0 - 11
+        viewMode: 'calendar', // 'calendar' | 'list'
+        filterStudent: '',
+        filterLocation: 'ALL',
+        filterStatus: 'ALL',
+        selectedQuickColor: COLOR_PALETTE[1].id,
+        selectedModalColor: COLOR_PALETTE[2].id,
+        estCalcMode: 'progressive_tier', // 'progressive_tier' (按累積順序分段累進，如0-10堂每堂$100共$1000) | 'total_tier' (全月達標統一級距)
+        locations: [],
+        schedules: []
+      };
+
+      // ==========================================
+      // 3. EST 吃睡練 階梯計算核心引擎
+      // ==========================================
+      function getEstRateForCount(count) {
+        const safeCount = Math.max(0, count);
+        const tier = EST_TIERS.find(t => safeCount >= t.min && safeCount <= t.max) || EST_TIERS[EST_TIERS.length - 1];
+        return tier.rate;
+      }
+
+      function getEstTierObjForCount(count) {
+        const safeCount = Math.max(0, count);
+        return EST_TIERS.find(t => safeCount >= t.min && safeCount <= t.max) || EST_TIERS[EST_TIERS.length - 1];
+      }
+
+      function isEstLocation(locationId) {
+        const loc = state.locations.find(l => l.id === locationId);
+        return loc && loc.ruleType === 'est';
+      }
+
+      /**
+       * 動態重算所有「EST 吃睡練」地點的課程金額
+       * 依據所屬月份、按日期與時間排序、排除 cancelled 狀態
+       */
+      function recalculateAllEstSchedules() {
+        // 找出所有年份-月份組合
+        const monthPrefixes = new Set(state.schedules.map(s => s.date.slice(0, 7)));
+
+        monthPrefixes.forEach(prefix => {
+          // 取得該月所有 EST 地點的有效課程（非 cancelled），依日期與開始時間排序
+          const monthEstActive = state.schedules
+            .filter(s => s.date.startsWith(prefix) && isEstLocation(s.locationId) && s.status !== 'cancelled')
+            .sort((a, b) => {
+              if (a.date !== b.date) return a.date.localeCompare(b.date);
+              return a.startTime.localeCompare(b.startTime);
+            });
+
+          // 篩選出計入 1v1 階梯堂數的課程（一般 1v1，或是勾選計入的體驗 1v1）
+          const tierCountableCourses = monthEstActive.filter(s => {
+            const cType = s.estCourseType || '1v1';
+            if (cType === '1v1') return true;
+            if (cType === 'trial_1v1' && s.estCountInTier) return true;
+            return false;
+          });
+
+          const totalValid1v1Count = tierCountableCourses.length;
+          const totalTierRate = getEstRateForCount(totalValid1v1Count);
+
+          // 建立每堂課的序號映射表 (1-based index)
+          const courseSeqMap = new Map();
+          tierCountableCourses.forEach((course, idx) => {
+            courseSeqMap.set(course.id, idx + 1);
+          });
+
+          // 更新該月所有 EST 課程的實拿金額與差額
+          state.schedules.forEach(rec => {
+            if (!rec.date.startsWith(prefix) || !isEstLocation(rec.locationId)) return;
+
+            const cType = rec.estCourseType || '1v1';
+            const totalAmt = Number(rec.totalAmount) || 0;
+
+            if (rec.status === 'cancelled') {
+              rec.estSeqNumber = null;
+              rec.netAmount = 0;
+              rec.commissionAmount = 0;
+              return;
+            }
+
+            if (cType === '1v1') {
+              const seq = courseSeqMap.get(rec.id) || 1;
+              rec.estSeqNumber = seq;
+              const appliedRate = state.estCalcMode === 'progressive_tier'
+                ? getEstRateForCount(seq)
+                : totalTierRate;
+              rec.netAmount = appliedRate;
+              rec.commissionAmount = Math.max(0, totalAmt - appliedRate);
+              rec.commissionRate = totalAmt > 0 ? Math.round((appliedRate / totalAmt) * 10000) / 100 : 100;
+            } else {
+              // 固定費率課程：體驗 1v1 ($400), 體驗 1v2 ($700), 1v2 ($600)
+              const fixedInfo = EST_FIXED_RATES[cType] || EST_FIXED_RATES['trial_1v1'];
+              rec.estSeqNumber = courseSeqMap.has(rec.id) ? courseSeqMap.get(rec.id) : null;
+              rec.netAmount = fixedInfo.rate;
+              rec.commissionAmount = Math.max(0, totalAmt - fixedInfo.rate);
+              rec.commissionRate = totalAmt > 0 ? Math.round((fixedInfo.rate / totalAmt) * 10000) / 100 : 100;
+            }
+          });
+        });
+      }
+
+      /**
+       * 計算指定堂數在分段累進模式下的累計抽成總額 (例如 10 堂 = 10 * $100 = $1,000)
+       */
+      function calculateProgressiveEstTotal(count) {
+        let total = 0;
+        for (let i = 1; i <= count; i++) {
+          total += getEstRateForCount(i);
+        }
+        return total;
+      }
+
+      /**
+       * 取得指定月份 EST 吃睡練的累計 1v1 堂數統計
+       */
+      function getMonthEstSummary(year, month) {
+        const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+        const activeEst1v1 = state.schedules.filter(s => {
+          if (!s.date.startsWith(prefix) || !isEstLocation(s.locationId) || s.status === 'cancelled') return false;
+          const cType = s.estCourseType || '1v1';
+          return cType === '1v1' || (cType === 'trial_1v1' && s.estCountInTier);
+        });
+        const count = activeEst1v1.length;
+        const currentTier = getEstTierObjForCount(count);
+        const currentTierIdx = EST_TIERS.findIndex(t => t === currentTier);
+        const nextTier = currentTierIdx < EST_TIERS.length - 1 ? EST_TIERS[currentTierIdx + 1] : null;
+        const neededForNext = nextTier ? Math.max(0, nextTier.min - count) : 0;
+        const progressiveTotalNet = calculateProgressiveEstTotal(count);
+
+        return {
+          count,
+          currentTier,
+          nextTier,
+          neededForNext,
+          progressiveTotalNet
+        };
+      }
+
+      // ==========================================
+      // 4. 初始化與範例資料生成
+      // ==========================================
+      function getDefaultLocations() {
+        return [
+          { id: 'loc_est', name: 'EST 吃睡練', colorId: 'sageGreen', ruleType: 'est' },
+          { id: 'loc_2', name: '學生到府教學', colorId: 'slateBlue', ruleType: 'standard' },
+          { id: 'loc_3', name: '特約運動中心', colorId: 'terracotta', ruleType: 'standard' },
+          { id: 'loc_4', name: '線上視訊指導', colorId: 'lavender', ruleType: 'standard' }
+        ];
+      }
+
+      function generateDemoSchedules(year, month) {
+        const y = year;
+        const m = String(month + 1).padStart(2, '0');
+        return [
+          {
+            id: 'demo_est_1',
+            studentName: '陳雅婷',
+            date: `${y}-${m}-02`,
+            startTime: '10:00',
+            endTime: '11:00',
+            locationId: 'loc_est',
+            billingMode: 'est',
+            estCourseType: 'trial_1v1',
+            estCountInTier: false,
+            totalAmount: 800,
+            netAmount: 400,
+            commissionAmount: 400,
+            status: 'completed',
+            note: '初次體態評估與體驗'
+          },
+          {
+            id: 'demo_est_2',
+            studentName: '陳雅婷',
+            date: `${y}-${m}-05`,
+            startTime: '10:00',
+            endTime: '11:00',
+            locationId: 'loc_est',
+            billingMode: 'est',
+            estCourseType: '1v1',
+            estCountInTier: false,
+            totalAmount: 1500,
+            netAmount: 100,
+            commissionAmount: 1400,
+            status: 'completed',
+            note: '正式 1v1 肌力訓練'
+          },
+          {
+            id: 'demo_est_3',
+            studentName: '張家瑋 & 李小美',
+            date: `${y}-${m}-08`,
+            startTime: '19:00',
+            endTime: '20:00',
+            locationId: 'loc_est',
+            billingMode: 'est',
+            estCourseType: '1v2',
+            estCountInTier: false,
+            totalAmount: 2200,
+            netAmount: 600,
+            commissionAmount: 1600,
+            status: 'completed',
+            note: '雙人一對二核心訓練'
+          },
+          {
+            id: 'demo_est_4',
+            studentName: '王思涵',
+            date: `${y}-${m}-11`,
+            startTime: '14:00',
+            endTime: '15:00',
+            locationId: 'loc_est',
+            billingMode: 'est',
+            estCourseType: '1v1',
+            estCountInTier: false,
+            totalAmount: 1500,
+            netAmount: 100,
+            commissionAmount: 1400,
+            status: 'scheduled',
+            note: '下肢與臀部訓練'
+          },
+          {
+            id: 'demo_est_5',
+            studentName: '雙人體驗組',
+            date: `${y}-${m}-14`,
+            startTime: '16:00',
+            endTime: '17:00',
+            locationId: 'loc_est',
+            billingMode: 'est',
+            estCourseType: 'trial_1v2',
+            estCountInTier: false,
+            totalAmount: 1400,
+            netAmount: 700,
+            commissionAmount: 700,
+            status: 'scheduled',
+            note: '情侶雙人體驗課'
+          },
+          {
+            id: 'demo_other_1',
+            studentName: '林志豪',
+            date: `${y}-${m}-06`,
+            startTime: '14:30',
+            endTime: '15:30',
+            locationId: 'loc_2',
+            billingMode: 'single',
+            totalAmount: 2000,
+            commissionRate: 100,
+            netAmount: 2000,
+            commissionAmount: 0,
+            status: 'completed',
+            note: '到府肌力訓練（全拿）'
+          },
+          {
+            id: 'demo_other_2',
+            studentName: '李建宏',
+            date: `${y}-${m}-16`,
+            startTime: '11:00',
+            endTime: '12:00',
+            locationId: 'loc_3',
+            billingMode: 'commission',
+            totalAmount: 1600,
+            commissionRate: 70,
+            netAmount: 1120,
+            commissionAmount: 480,
+            status: 'scheduled',
+            note: '運動中心 70% 抽成'
+          }
+        ];
+      }
+
+      function loadData() {
+        try {
+          const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (savedSettings) {
+            const parsed = JSON.parse(savedSettings);
+            if (parsed.estCalcMode) state.estCalcMode = parsed.estCalcMode;
+          }
+
+          const savedLocs = localStorage.getItem(STORAGE_KEYS.LOCATIONS);
+          const savedScheds = localStorage.getItem(STORAGE_KEYS.SCHEDULES);
+
+          if (savedLocs) {
+            state.locations = JSON.parse(savedLocs);
+            // 確保舊資料相容 ruleType
+            state.locations.forEach(l => {
+              if (!l.ruleType) {
+                l.ruleType = l.name.includes('EST') ? 'est' : 'standard';
+              }
+            });
+          } else {
+            state.locations = getDefaultLocations();
+            saveLocations();
+          }
+
+          if (savedScheds) {
+            state.schedules = JSON.parse(savedScheds);
+          } else {
+            state.schedules = generateDemoSchedules(state.currentYear, state.currentMonth);
+            recalculateAllEstSchedules();
+            saveSchedules();
+          }
+        } catch (err) {
+          console.error('讀取資料失敗:', err);
+          state.locations = getDefaultLocations();
+          state.schedules = [];
+        }
+      }
+
+      function saveLocations() {
+        localStorage.setItem(STORAGE_KEYS.LOCATIONS, JSON.stringify(state.locations));
+      }
+
+      function saveSchedules() {
+        recalculateAllEstSchedules();
+        localStorage.setItem(STORAGE_KEYS.SCHEDULES, JSON.stringify(state.schedules));
+      }
+
+      function saveSettings() {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({
+          estCalcMode: state.estCalcMode
+        }));
+      }
+
+      // ==========================================
+      // 5. 輔助函式
+      // ==========================================
+      function getColorObj(colorId) {
+        return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
+      }
+
+      function getLocationObj(locationId) {
+        return state.locations.find(l => l.id === locationId) || {
+          id: 'unknown',
+          name: '未指定地點',
+          colorId: 'slateBlue',
+          ruleType: 'standard'
+        };
+      }
+
+      function formatCurrency(num) {
+        return Math.round(num).toLocaleString('zh-TW');
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const icon = type === 'success' ? '<i class="fa-solid fa-circle-check text-emerald-500"></i>' :
+                     type === 'warning' ? '<i class="fa-solid fa-circle-exclamation text-amber-500"></i>' :
+                     '<i class="fa-solid fa-circle-info text-blue-500"></i>';
+        toast.className = 'bg-slate-800 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0';
+        toast.innerHTML = `${icon}<span>${message}</span>`;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      function showConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const okBtn = document.getElementById('confirmOkBtn');
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+        };
+
+        okBtn.onclick = () => {
+          cleanup();
+          onConfirm();
+        };
+        cancelBtn.onclick = cleanup;
+      }
+
+      function getFilteredMonthSchedules() {
+        const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}`;
+        return state.schedules
+          .filter(item => item.date.startsWith(prefix))
+          .filter(item => {
+            if (state.filterLocation !== 'ALL' && item.locationId !== state.filterLocation) return false;
+            if (state.filterStatus !== 'ALL' && item.status !== state.filterStatus) return false;
+            if (state.filterStudent.trim() !== '') {
+              const kw = state.filterStudent.trim().toLowerCase();
+              const matchName = item.studentName.toLowerCase().includes(kw);
+              const matchNote = (item.note || '').toLowerCase().includes(kw);
+              if (!matchName && !matchNote) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (a.date !== b.date) return a.date.localeCompare(b.date);
+            return a.startTime.localeCompare(b.startTime);
+          });
+      }
+
+      function getAllMonthSchedules() {
+        const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}`;
+        return state.schedules.filter(item => item.date.startsWith(prefix));
+      }
+
+      // ==========================================
+      // 6. 渲染畫面區塊
+      // ==========================================
+      function renderAll() {
+        recalculateAllEstSchedules();
+        renderMonthHeader();
+        renderLocationDropdownsAndLegend();
+        renderDashboardStats();
+        renderSidebarAnalytics();
+        if (state.viewMode === 'calendar') {
+          renderCalendarView();
+        } else {
+          renderListView();
+        }
+        updateStudentDatalist();
+      }
+
+      function renderMonthHeader() {
+        document.getElementById('currentMonthDisplay').textContent =
+          `${state.currentYear}年 ${state.currentMonth + 1}月`;
+      }
+
+      function renderLocationDropdownsAndLegend() {
+        // 1. 篩選下拉選單
+        const filterSelect = document.getElementById('filterLocationSelect');
+        const currentFilter = filterSelect.value;
+        filterSelect.innerHTML = '<option value="ALL">所有上課地點</option>';
+        state.locations.forEach(loc => {
+          const opt = document.createElement('option');
+          opt.value = loc.id;
+          opt.textContent = loc.name;
+          filterSelect.appendChild(opt);
+        });
+        filterSelect.value = state.locations.some(l => l.id === currentFilter) ? currentFilter : 'ALL';
+
+        // 2. 排課表單地點下拉選單
+        const inputSelect = document.getElementById('inputLocation');
+        const currentInput = inputSelect.value;
+        inputSelect.innerHTML = '';
+        state.locations.forEach(loc => {
+          const opt = document.createElement('option');
+          opt.value = loc.id;
+          opt.textContent = loc.ruleType === 'est' ? `${loc.name} (階梯抽成)` : loc.name;
+          inputSelect.appendChild(opt);
+        });
+        if (state.locations.some(l => l.id === currentInput)) {
+          inputSelect.value = currentInput;
+        }
+
+        // 3. 地點圖例提示條
+        const legendBar = document.getElementById('locationLegendBar');
+        legendBar.innerHTML = '<span class="text-xs font-medium text-morandi-muted mr-1">地點色標：</span>';
+        state.locations.forEach(loc => {
+          const color = getColorObj(loc.colorId);
+          const badge = document.createElement('button');
+          badge.type = 'button';
+          const isActive = state.filterLocation === loc.id;
+          badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${color.bg} ${color.text} ${color.border} ${isActive ? 'ring-2 ring-offset-1 ring-morandi-primary' : 'opacity-90 hover:opacity-100'}`;
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full ${color.dot}"></span>${loc.name}${loc.ruleType === 'est' ? ' <span class="text-[10px] opacity-75">(階梯)</span>' : ''}`;
+          badge.onclick = () => {
+            state.filterLocation = (state.filterLocation === loc.id) ? 'ALL' : loc.id;
+            document.getElementById('filterLocationSelect').value = state.filterLocation;
+            renderAll();
+          };
+          legendBar.appendChild(badge);
+        });
+      }
+
+      function renderDashboardStats() {
+        const monthRecords = getAllMonthSchedules();
+        const activeRecords = monthRecords.filter(r => r.status !== 'cancelled');
+        const completedRecords = monthRecords.filter(r => r.status === 'completed');
+        const scheduledRecords = monthRecords.filter(r => r.status === 'scheduled');
+
+        const totalRevenue = activeRecords.reduce((sum, r) => sum + Number(r.totalAmount || 0), 0);
+        const netIncome = activeRecords.reduce((sum, r) => sum + Number(r.netAmount || 0), 0);
+        const completedIncome = completedRecords.reduce((sum, r) => sum + Number(r.netAmount || 0), 0);
+        const totalCommission = activeRecords.reduce((sum, r) => sum + Number(r.commissionAmount || 0), 0);
+        const commRatio = totalRevenue > 0 ? Math.round((totalCommission / totalRevenue) * 100) : 0;
+
+        document.getElementById('statTotalClasses').textContent = activeRecords.length;
+        document.getElementById('statCompletedClasses').textContent = completedRecords.length;
+        document.getElementById('statScheduledClasses').textContent = scheduledRecords.length;
+
+        document.getElementById('statTotalRevenue').textContent = formatCurrency(totalRevenue);
+        document.getElementById('statNetIncome').textContent = formatCurrency(netIncome);
+        document.getElementById('statCompletedIncome').textContent = `NT$ ${formatCurrency(completedIncome)}`;
+        document.getElementById('statCommission').textContent = formatCurrency(totalCommission);
+        document.getElementById('statCommissionRatio').textContent = `${commRatio}%`;
+      }
+
+      function renderSidebarAnalytics() {
+        const activeRecords = getAllMonthSchedules().filter(r => r.status !== 'cancelled');
+        const totalNet = activeRecords.reduce((sum, r) => sum + Number(r.netAmount || 0), 0);
+
+        // 1. 地點分布統計
+        const locStatsContainer = document.getElementById('locationStatsList');
+        if (activeRecords.length === 0) {
+          locStatsContainer.innerHTML = '<p class="text-xs text-morandi-muted text-center py-4">本月尚無有效排課資料</p>';
+        } else {
+          const locMap = {};
+          activeRecords.forEach(r => {
+            if (!locMap[r.locationId]) {
+              locMap[r.locationId] = { count: 0, net: 0, total: 0 };
+            }
+            locMap[r.locationId].count += 1;
+            locMap[r.locationId].net += Number(r.netAmount || 0);
+            locMap[r.locationId].total += Number(r.totalAmount || 0);
+          });
+
+          const sortedLocs = Object.entries(locMap).sort((a, b) => b[1].net - a[1].net);
+          locStatsContainer.innerHTML = sortedLocs.map(([locId, data]) => {
+            const loc = getLocationObj(locId);
+            const color = getColorObj(loc.colorId);
+            const pct = totalNet > 0 ? Math.round((data.net / totalNet) * 100) : 0;
+            return `
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-morandi-text flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full ${color.dot}"></span>
+                    ${loc.name}
+                    <span class="text-morandi-muted font-normal">(${data.count}堂)</span>
+                  </span>
+                  <span class="font-bold text-morandi-text">NT$ ${formatCurrency(data.net)}</span>
+                </div>
+                <div class="w-full h-2 bg-morandi-bg rounded-full overflow-hidden">
+                  <div class="h-full ${color.dot} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 2. 學生排行摘要
+        const stuStatsContainer = document.getElementById('studentStatsList');
+        if (activeRecords.length === 0) {
+          stuStatsContainer.innerHTML = '<p class="text-xs text-morandi-muted text-center py-4">本月尚無學生上課紀錄</p>';
+        } else {
+          const stuMap = {};
+          activeRecords.forEach(r => {
+            const name = r.studentName.trim();
+            if (!stuMap[name]) {
+              stuMap[name] = { count: 0, net: 0 };
+            }
+            stuMap[name].count += 1;
+            stuMap[name].net += Number(r.netAmount || 0);
+          });
+
+          const sortedStudents = Object.entries(stuMap)
+            .sort((a, b) => b[1].net - a[1].net)
+            .slice(0, 6);
+
+          stuStatsContainer.innerHTML = sortedStudents.map(([name, data], idx) => {
+            const medalColor = idx === 0 ? 'bg-amber-100 text-amber-800' :
+                               idx === 1 ? 'bg-slate-200 text-slate-700' :
+                               idx === 2 ? 'bg-orange-100 text-orange-800' : 'bg-morandi-bg text-morandi-muted';
+            return `
+              <div class="flex items-center justify-between py-1.5 border-b border-morandi-border/60 last:border-0">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-5 h-5 rounded-md ${medalColor} text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+                  <div>
+                    <div class="text-sm font-semibold text-morandi-text">${name}</div>
+                    <div class="text-[11px] text-morandi-muted">共 ${data.count} 堂課</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-sm font-bold text-emerald-700">NT$ ${formatCurrency(data.net)}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // ==========================================
+      // 7. 月曆檢視渲染
+      // ==========================================
+      function renderCalendarView() {
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+
+        const year = state.currentYear;
+        const month = state.currentMonth;
+        const firstDayOfWeek = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const filteredRecords = getFilteredMonthSchedules();
+
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          const emptyCell = document.createElement('div');
+          emptyCell.className = 'min-h-[100px] sm:min-h-[125px] bg-slate-50/60 p-1.5';
+          grid.appendChild(emptyCell);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const dayRecords = filteredRecords.filter(r => r.date === dateStr);
+          const isToday = dateStr === todayStr;
+
+          const cell = document.createElement('div');
+          cell.className = `min-h-[100px] sm:min-h-[125px] p-1.5 transition hover:bg-slate-50/80 flex flex-col justify-between group ${isToday ? 'bg-blue-50/30' : 'bg-white'}`;
+
+          const headerDiv = document.createElement('div');
+          headerDiv.className = 'flex items-center justify-between mb-1';
+          headerDiv.innerHTML = `
+            <span class="text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-morandi-primary text-white' : 'text-morandi-text'}">
+              ${day}
+            </span>
+            <button type="button" class="opacity-0 group-hover:opacity-100 focus:opacity-100 text-morandi-muted hover:text-morandi-primary text-xs px-1.5 py-0.5 rounded transition" title="在此日新增排課">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+          `;
+          headerDiv.querySelector('button').onclick = () => openScheduleModal(null, dateStr);
+          cell.appendChild(headerDiv);
+
+          const itemsDiv = document.createElement('div');
+          itemsDiv.className = 'space-y-1 flex-1 overflow-y-auto max-h-[115px]';
+
+          dayRecords.forEach(rec => {
+            const loc = getLocationObj(rec.locationId);
+            const color = getColorObj(loc.colorId);
+            const isCancelled = rec.status === 'cancelled';
+            const isCompleted = rec.status === 'completed';
+
+            // 若為 EST 地點，顯示課程類型標籤
+            let estBadgeHtml = '';
+            if (loc.ruleType === 'est') {
+              const typeLabel = (EST_FIXED_RATES[rec.estCourseType || '1v1'] || EST_FIXED_RATES['1v1']).label;
+              estBadgeHtml = `<span class="px-1 rounded bg-white/70 text-[9px] font-bold">${typeLabel}</span> `;
+            }
+
+            const pill = document.createElement('div');
+            pill.className = `px-1.5 py-1 rounded-lg border text-[11px] leading-tight cursor-pointer transition shadow-2xs hover:brightness-95 ${
+              isCancelled
+                ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
+                : `${color.bg} ${color.text} ${color.border}`
+            }`;
+
+            const statusDot = isCompleted ? '✓ ' : (isCancelled ? '✕ ' : '');
+            pill.innerHTML = `
+              <div class="font-bold truncate">${statusDot}${rec.startTime} ${rec.studentName}</div>
+              <div class="flex items-center justify-between text-[10px] opacity-90 mt-0.5 gap-1">
+                <span class="truncate">${estBadgeHtml}${loc.name}</span>
+                <span class="font-bold shrink-0">$${formatCurrency(rec.netAmount)}</span>
+              </div>
+            `;
+            pill.onclick = (e) => {
+              e.stopPropagation();
+              openScheduleModal(rec);
+            };
+            itemsDiv.appendChild(pill);
+          });
+
+          cell.appendChild(itemsDiv);
+          grid.appendChild(cell);
+        }
+
+        const totalCells = firstDayOfWeek + daysInMonth;
+        const remainder = totalCells % 7;
+        if (remainder !== 0) {
+          for (let i = 0; i < 7 - remainder; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'min-h-[100px] sm:min-h-[125px] bg-slate-50/60 p-1.5';
+            grid.appendChild(emptyCell);
+          }
+        }
+      }
+
+      // ==========================================
+      // 8. 列表檢視渲染
+      // ==========================================
+      function renderListView() {
+        const container = document.getElementById('listViewContainer');
+        const records = getFilteredMonthSchedules();
+
+        if (records.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl p-12 border border-morandi-border text-center space-y-3">
+              <div class="w-12 h-12 rounded-full bg-morandi-bg text-morandi-muted mx-auto flex items-center justify-center text-xl">
+                <i class="fa-regular fa-calendar-xmark"></i>
+              </div>
+              <h3 class="text-base font-bold text-morandi-text">目前沒有符合條件的排課紀錄</h3>
+              <p class="text-sm text-morandi-muted">您可以切換月份、調整篩選條件，或點擊上方「新增排課」建立新課程。</p>
+            </div>
+          `;
+          return;
+        }
+
+        const weekDays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+
+        container.innerHTML = records.map(rec => {
+          const loc = getLocationObj(rec.locationId);
+          const color = getColorObj(loc.colorId);
+          const dateObj = new Date(rec.date + 'T00:00:00');
+          const dayName = weekDays[dateObj.getDay()];
+
+          const statusConfig = {
+            scheduled: { label: '已排課', badge: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'fa-clock' },
+            completed: { label: '已完成', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'fa-circle-check' },
+            cancelled: { label: '請假/取消', badge: 'bg-gray-100 text-gray-500 border-gray-200', icon: 'fa-ban' }
+          }[rec.status];
+
+          let billingText = '';
+          let courseTypeTagHtml = '';
+
+          if (loc.ruleType === 'est') {
+            const cType = rec.estCourseType || '1v1';
+            const typeInfo = EST_FIXED_RATES[cType] || EST_FIXED_RATES['1v1'];
+            courseTypeTagHtml = `
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-700 text-white">
+                ${typeInfo.label}
+              </span>
+            `;
+            if (cType === '1v1') {
+              const seqText = rec.estSeqNumber ? `第 ${rec.estSeqNumber} 堂` : '未計入';
+              const modeDesc = state.estCalcMode === 'progressive_tier' ? '分段累進' : '全月達標級距';
+              billingText = `EST 階梯 (${seqText} · ${modeDesc} · 抽成 $${formatCurrency(rec.netAmount)}/堂)`;
+            } else {
+              billingText = `EST 固定費率 (${typeInfo.label} · 抽成 $${formatCurrency(typeInfo.rate)}/堂)`;
+            }
+          } else {
+            billingText = rec.billingMode === 'commission'
+              ? `抽成制 (實拿 ${rec.commissionRate}%)`
+              : (rec.commissionAmount > 0 ? `單堂 (扣場地 $${formatCurrency(rec.commissionAmount)})` : '單堂全拿');
+          }
+
+          return `
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-morandi-border shadow-xs hover:shadow-sm transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${rec.status === 'cancelled' ? 'opacity-65' : ''}">
+              <div class="flex items-start sm:items-center gap-4">
+                <div class="w-14 h-14 rounded-xl bg-morandi-bg border border-morandi-border flex flex-col items-center justify-center shrink-0">
+                  <span class="text-[11px] font-medium text-morandi-muted">${dayName}</span>
+                  <span class="text-lg font-bold text-morandi-text leading-tight">${rec.date.slice(8, 10)}</span>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-base font-bold text-morandi-text">${rec.studentName}</span>
+                    <span class="text-xs font-medium text-morandi-muted bg-morandi-bg px-2 py-0.5 rounded-md">
+                      <i class="fa-regular fa-clock mr-1"></i>${rec.startTime} - ${rec.endTime}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold border ${color.bg} ${color.text} ${color.border}">
+                      <span class="w-1.5 h-1.5 rounded-full ${color.dot}"></span>
+                      ${loc.name}
+                    </span>
+                    ${courseTypeTagHtml}
+                  </div>
+                  <div class="text-xs text-morandi-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class="font-medium text-morandi-text/80">${billingText}</span>
+                    ${rec.note ? `<span class="text-morandi-muted"><i class="fa-regular fa-note-sticky mr-1"></i>${rec.note}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t sm:border-t-0 border-morandi-border">
+                <div class="text-left sm:text-right">
+                  <div class="text-xs text-morandi-muted">總收費 $${formatCurrency(rec.totalAmount)}</div>
+                  <div class="text-base font-bold ${rec.status === 'cancelled' ? 'text-gray-400 line-through' : 'text-emerald-700'}">
+                    實拿 NT$ ${formatCurrency(rec.netAmount)}
+                  </div>
+                </div>
+
+                <button type="button" onclick="window.cycleScheduleStatus('${rec.id}')" class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${statusConfig.badge}" title="點擊切換課程狀態">
+                  <i class="fa-solid ${statusConfig.icon}"></i>
+                  <span>${statusConfig.label}</span>
+                </button>
+
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="window.duplicateSchedule('${rec.id}')" class="p-2 text-morandi-muted hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="複製排課 (順延7天)">
+                    <i class="fa-regular fa-copy"></i>
+                  </button>
+                  <button type="button" onclick="window.editScheduleById('${rec.id}')" class="p-2 text-morandi-muted hover:text-morandi-primary hover:bg-morandi-bg rounded-lg transition" title="編輯">
+                    <i class="fa-regular fa-pen-to-square"></i>
+                  </button>
+                  <button type="button" onclick="window.deleteScheduleById('${rec.id}')" class="p-2 text-morandi-muted hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="刪除">
+                    <i class="fa-regular fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function updateStudentDatalist() {
+        const datalist = document.getElementById('studentHistoryList');
+        const uniqueStudents = [...new Set(state.schedules.map(s => s.studentName.trim()))].filter(Boolean);
+        datalist.innerHTML = uniqueStudents.map(name => `<option value="${name}">`).join('');
+      }
+
+      // ==========================================
+      // 9. 排課新增 / 編輯表單邏輯與即時金額試算
+      // ==========================================
+      function syncBillingSectionByLocation() {
+        const locId = document.getElementById('inputLocation').value;
+        const estSection = document.getElementById('estBillingSection');
+        const stdSection = document.getElementById('standardBillingSection');
+
+        if (isEstLocation(locId)) {
+          estSection.classList.remove('hidden');
+          stdSection.classList.add('hidden');
+          calculateEstBillingPreview();
+        } else {
+          estSection.classList.add('hidden');
+          stdSection.classList.remove('hidden');
+          calculateBillingPreview();
+        }
+      }
+
+      function setEstCourseTypeUI(courseType, autoFillDefaultTotal = false) {
+        document.getElementById('inputEstCourseType').value = courseType;
+        document.querySelectorAll('.est-type-btn').forEach(btn => {
+          const isSelected = btn.dataset.estType === courseType;
+          if (isSelected) {
+            btn.className = 'est-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition text-center bg-emerald-700 text-white border-emerald-700 shadow-2xs';
+            btn.querySelector('div:nth-child(2)').className = 'text-[10px] opacity-90 font-normal';
+          } else {
+            btn.className = 'est-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition text-center bg-white text-morandi-text border-morandi-border hover:bg-emerald-50';
+            btn.querySelector('div:nth-child(2)').className = btn.dataset.estType === '1v1'
+              ? 'text-[10px] text-morandi-muted font-normal'
+              : 'text-[10px] text-emerald-700 font-bold';
+          }
+        });
+
+        const trialOption = document.getElementById('estTrialCountOption');
+        if (courseType === 'trial_1v1') {
+          trialOption.classList.remove('hidden');
+          trialOption.classList.add('flex');
+        } else {
+          trialOption.classList.add('hidden');
+          trialOption.classList.remove('flex');
+        }
+
+        if (autoFillDefaultTotal) {
+          const info = EST_FIXED_RATES[courseType] || EST_FIXED_RATES['1v1'];
+          document.getElementById('inputEstTotalAmount').value = info.defaultTotal;
+        }
+
+        calculateEstBillingPreview();
+      }
+
+      function calculateEstBillingPreview() {
+        const courseType = document.getElementById('inputEstCourseType').value;
+        const totalAmt = Math.max(0, Number(document.getElementById('inputEstTotalAmount').value) || 0);
+        const dateVal = document.getElementById('inputDate').value;
+        const statusVal = document.getElementById('inputStatus').value;
+        const editId = document.getElementById('editScheduleId').value;
+        const countInTier = document.getElementById('inputEstCountInTier').checked;
+
+        let targetYear = state.currentYear;
+        let targetMonth = state.currentMonth;
+        if (dateVal) {
+          const [yStr, mStr] = dateVal.split('-');
+          targetYear = Number(yStr);
+          targetMonth = Number(mStr) - 1;
+        }
+
+        // 計算該月不含當前編輯紀錄的有效 1v1 堂數
+        const prefix = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}`;
+        const existingValid1v1 = state.schedules.filter(s => {
+          if (s.id === editId) return false;
+          if (!s.date.startsWith(prefix) || !isEstLocation(s.locationId) || s.status === 'cancelled') return false;
+          const cType = s.estCourseType || '1v1';
+          return cType === '1v1' || (cType === 'trial_1v1' && s.estCountInTier);
+        }).length;
+
+        const isCurrentCountable = statusVal !== 'cancelled' && (courseType === '1v1' || (courseType === 'trial_1v1' && countInTier));
+        const projectedTotalCount = existingValid1v1 + (isCurrentCountable ? 1 : 0);
+        const projectedRate = getEstRateForCount(projectedTotalCount);
+
+        let net = 0;
+        if (courseType === '1v1') {
+          net = projectedRate;
+        } else {
+          net = (EST_FIXED_RATES[courseType] || EST_FIXED_RATES['trial_1v1']).rate;
+        }
+        const comm = Math.max(0, totalAmt - net);
+
+        document.getElementById('estFormTierHint').textContent =
+          `第 ${projectedTotalCount} 堂（單堂級距 $${projectedRate} · 1v1累計 $${formatCurrency(calculateProgressiveEstTotal(projectedTotalCount))}）`;
+        document.getElementById('estPreviewNetAmount').textContent = `NT$ ${formatCurrency(net)}`;
+        document.getElementById('estPreviewCommAmount').textContent = `NT$ ${formatCurrency(comm)}`;
+
+        return { total: totalAmt, net, comm };
+      }
+
+      function calculateBillingPreview() {
+        const mode = document.getElementById('inputBillingMode').value;
+        let total = 0;
+        let net = 0;
+        let comm = 0;
+
+        if (mode === 'single') {
+          total = Math.max(0, Number(document.getElementById('inputSingleTotal').value) || 0);
+          const deduction = Math.max(0, Number(document.getElementById('inputSingleDeduction').value) || 0);
+          comm = Math.min(total, deduction);
+          net = Math.max(0, total - comm);
+        } else {
+          total = Math.max(0, Number(document.getElementById('inputCommTotal').value) || 0);
+          const rate = Math.min(100, Math.max(0, Number(document.getElementById('inputCommRate').value) || 0));
+          net = Math.round(total * (rate / 100));
+          comm = total - net;
+        }
+
+        document.getElementById('previewNetAmount').textContent = `NT$ ${formatCurrency(net)}`;
+        document.getElementById('previewCommAmount').textContent = `NT$ ${formatCurrency(comm)}`;
+
+        return { total, net, comm };
+      }
+
+      function setBillingModeUI(mode) {
+        document.getElementById('inputBillingMode').value = mode;
+        const singleBtn = document.getElementById('modeSingleBtn');
+        const commBtn = document.getElementById('modeCommissionBtn');
+        const singleFields = document.getElementById('singleModeFields');
+        const commFields = document.getElementById('commissionModeFields');
+
+        if (mode === 'single') {
+          singleBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-morandi-primary text-white';
+          commBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition text-morandi-muted hover:text-morandi-text';
+          singleFields.classList.remove('hidden');
+          singleFields.classList.add('grid');
+          commFields.classList.add('hidden');
+          commFields.classList.remove('grid');
+        } else {
+          commBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-morandi-primary text-white';
+          singleBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition text-morandi-muted hover:text-morandi-text';
+          commFields.classList.remove('hidden');
+          commFields.classList.add('grid');
+          singleFields.classList.add('hidden');
+          singleFields.classList.remove('grid');
+        }
+        calculateBillingPreview();
+      }
+
+      function openScheduleModal(record = null, defaultDateStr = null) {
+        const modal = document.getElementById('scheduleModal');
+        const title = document.getElementById('scheduleModalTitle');
+        document.getElementById('quickLocationBox').classList.add('hidden');
+
+        if (record) {
+          title.textContent = '編輯排課紀錄';
+          document.getElementById('editScheduleId').value = record.id;
+          document.getElementById('inputStudentName').value = record.studentName;
+          document.getElementById('inputDate').value = record.date;
+          document.getElementById('inputStartTime').value = record.startTime;
+          document.getElementById('inputEndTime').value = record.endTime;
+          document.getElementById('inputLocation').value = record.locationId;
+          document.getElementById('inputStatus').value = record.status;
+          document.getElementById('inputNote').value = record.note || '';
+
+          if (isEstLocation(record.locationId)) {
+            setEstCourseTypeUI(record.estCourseType || '1v1', false);
+            document.getElementById('inputEstCountInTier').checked = Boolean(record.estCountInTier);
+            document.getElementById('inputEstTotalAmount').value = record.totalAmount;
+          } else {
+            setBillingModeUI(record.billingMode || 'single');
+            if (record.billingMode === 'commission') {
+              document.getElementById('inputCommTotal').value = record.totalAmount;
+              document.getElementById('inputCommRate').value = record.commissionRate;
+            } else {
+              document.getElementById('inputSingleTotal').value = record.totalAmount;
+              document.getElementById('inputSingleDeduction').value = record.commissionAmount || 0;
+            }
+          }
+        } else {
+          title.textContent = '新增排課紀錄';
+          document.getElementById('editScheduleId').value = '';
+          document.getElementById('inputStudentName').value = '';
+          const fallbackDate = defaultDateStr ||
+            `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          document.getElementById('inputDate').value = fallbackDate;
+          document.getElementById('inputStartTime').value = '10:00';
+          document.getElementById('inputEndTime').value = '11:00';
+          if (state.locations.length > 0) {
+            document.getElementById('inputLocation').value = state.locations[0].id;
+          }
+          document.getElementById('inputStatus').value = 'scheduled';
+          document.getElementById('inputNote').value = '';
+
+          // 初始化 EST 欄位預設值
+          setEstCourseTypeUI('1v1', true);
+          document.getElementById('inputEstCountInTier').checked = false;
+
+          // 初始化一般計費欄位預設值
+          setBillingModeUI('single');
+          document.getElementById('inputSingleTotal').value = 1500;
+          document.getElementById('inputSingleDeduction').value = 0;
+          document.getElementById('inputCommTotal').value = 1800;
+          document.getElementById('inputCommRate').value = 70;
+        }
+
+        syncBillingSectionByLocation();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeScheduleModal() {
+        const modal = document.getElementById('scheduleModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // ==========================================
+      // 9. 地點管理與色票選擇器
+      // ==========================================
+      function renderColorPickers() {
+        // 快速新增地點色票
+        const quickPicker = document.getElementById('quickColorPicker');
+        quickPicker.innerHTML = COLOR_PALETTE.map(c => `
+          <button type="button" data-color="${c.id}" class="w-5 h-5 rounded-full ${c.dot} transition transform hover:scale-110 ${state.selectedQuickColor === c.id ? 'ring-2 ring-offset-2 ring-slate-700 scale-110' : 'opacity-75'}" title="${c.name}"></button>
+        `).join('');
+        quickPicker.querySelectorAll('button').forEach(btn => {
+          btn.onclick = () => {
+            state.selectedQuickColor = btn.dataset.color;
+            renderColorPickers();
+          };
+        });
+
+        // 地點管理 Modal 色票
+        const modalPicker = document.getElementById('modalColorPicker');
+        modalPicker.innerHTML = COLOR_PALETTE.map(c => `
+          <button type="button" data-color="${c.id}" class="w-6 h-6 rounded-full ${c.dot} transition transform hover:scale-110 ${state.selectedModalColor === c.id ? 'ring-2 ring-offset-2 ring-slate-700 scale-110' : 'opacity-75'}" title="${c.name}"></button>
+        `).join('');
+        modalPicker.querySelectorAll('button').forEach(btn => {
+          btn.onclick = () => {
+            state.selectedModalColor = btn.dataset.color;
+            renderColorPickers();
+          };
+        });
+      }
+
+      function renderManageLocationsList() {
+        const list = document.getElementById('manageLocationsList');
+        list.innerHTML = state.locations.map(loc => {
+          const color = getColorObj(loc.colorId);
+          const isEst = loc.ruleType === 'est';
+          return `
+            <div class="flex items-center justify-between p-2.5 bg-morandi-bg rounded-xl border border-morandi-border gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-3.5 h-3.5 rounded-full ${color.dot} shrink-0"></span>
+                <span class="text-sm font-semibold text-morandi-text truncate">${loc.name}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.toggleLocationRuleType('${loc.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${isEst ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-white text-morandi-muted border-morandi-border hover:text-morandi-text'}" title="點擊切換計費規則">
+                  ${isEst ? 'EST 階梯規則' : '一般計算'}
+                </button>
+                ${state.locations.length > 1 ? `
+                  <button type="button" onclick="window.deleteLocationById('${loc.id}')" class="text-xs text-morandi-muted hover:text-rose-600 px-2 py-1 rounded-lg transition" title="刪除地點">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==========================================
+      // 10. EST 吃睡練 級距表 Modal 渲染
+      // ==========================================
+      function openEstTierModal() {
+        const modal = document.getElementById('estTierModal');
+        const summary = getMonthEstSummary(state.currentYear, state.currentMonth);
+
+        document.getElementById('estModalMonthLabel').textContent =
+          `${state.currentYear}年 ${state.currentMonth + 1}月 · EST 吃睡練 1v1 累計有效堂數`;
+        document.getElementById('estModalCurrentCount').textContent = summary.count;
+        document.getElementById('estModalCurrentRateBadge').textContent =
+          `目前單價：$${formatCurrency(summary.currentTier.rate)}/堂 · 1v1累計：$${formatCurrency(summary.progressiveTotalNet)}`;
+
+        if (summary.nextTier) {
+          document.getElementById('estModalNextTierHint').innerHTML =
+            `距離下一級距 (<strong class="text-emerald-700">$${formatCurrency(summary.nextTier.rate)}/堂</strong>) 還差 <strong class="text-emerald-700">${summary.neededForNext}</strong> 堂`;
+        } else {
+          document.getElementById('estModalNextTierHint').innerHTML =
+            `<span class="text-emerald-700 font-semibold">🎉 已達成最高階梯級距 ($1,075 / 堂)！</span>`;
+        }
+
+        // 同步計算方式 Radio 按鈕
+        document.querySelectorAll('input[name="estCalcModeRadio"]').forEach(radio => {
+          radio.checked = radio.value === state.estCalcMode;
+        });
+
+        // 渲染 15 個級距格子（顯示每堂單價與滿10堂小計）
+        const grid = document.getElementById('estTierTableGrid');
+        grid.innerHTML = EST_TIERS.map(tier => {
+          const isCurrent = tier === summary.currentTier;
+          const tenClassSubtotal = tier.rate * 10;
+          return `
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs transition ${
+              isCurrent
+                ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm font-bold'
+                : 'bg-morandi-bg/70 text-morandi-text border-morandi-border'
+            }">
+              <span>${tier.label}</span>
+              <div class="text-right">
+                <span class="${isCurrent ? 'text-white' : 'text-emerald-700 font-bold'}">$${formatCurrency(tier.rate)}/堂</span>
+                <span class="block text-[10px] ${isCurrent ? 'text-emerald-100' : 'text-morandi-muted'}">滿10堂 $${formatCurrency(tenClassSubtotal)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      // ==========================================
+      // 11. 全域操作函式
+      // ==========================================
+      window.cycleScheduleStatus = function (id) {
+        const idx = state.schedules.findIndex(s => s.id === id);
+        if (idx === -1) return;
+        const order = ['scheduled', 'completed', 'cancelled'];
+        const nextStatus = order[(order.indexOf(state.schedules[idx].status) + 1) % order.length];
+        state.schedules[idx].status = nextStatus;
+        saveSchedules();
+        renderAll();
+        const statusText = { scheduled: '已排課', completed: '已完成', cancelled: '請假/取消' }[nextStatus];
+        showToast(`狀態已更新為「${statusText}」`);
+      };
+
+      window.editScheduleById = function (id) {
+        const rec = state.schedules.find(s => s.id === id);
+        if (rec) openScheduleModal(rec);
+      };
+
+      window.duplicateSchedule = function (id) {
+        const rec = state.schedules.find(s => s.id === id);
+        if (!rec) return;
+        const d = new Date(rec.date + 'T00:00:00');
+        d.setDate(d.getDate() + 7);
+        const nextDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+        const copy = {
+          ...rec,
+          id: 'sched_' + Date.now(),
+          date: nextDateStr,
+          status: 'scheduled'
+        };
+        state.schedules.push(copy);
+        saveSchedules();
+        renderAll();
+        showToast(`已複製課程至 ${nextDateStr}`);
+      };
+
+      window.deleteScheduleById = function (id) {
+        showConfirm('刪除排課紀錄', '確定要刪除這筆排課紀錄嗎？刪除後無法復原。', () => {
+          state.schedules = state.schedules.filter(s => s.id !== id);
+          saveSchedules();
+          renderAll();
+          showToast('排課紀錄已刪除', 'warning');
+        });
+      };
+
+      window.toggleLocationRuleType = function (id) {
+        const loc = state.locations.find(l => l.id === id);
+        if (!loc) return;
+        loc.ruleType = loc.ruleType === 'est' ? 'standard' : 'est';
+        saveLocations();
+        saveSchedules();
+        renderManageLocationsList();
+        renderAll();
+        showToast(`已將「${loc.name}」切換為${loc.ruleType === 'est' ? 'EST 階梯規則' : '一般計算'}`);
+      };
+
+      window.deleteLocationById = function (id) {
+        showConfirm('刪除地點', '確定要刪除此上課地點嗎？既有的排課紀錄仍會保留。', () => {
+          state.locations = state.locations.filter(l => l.id !== id);
+          saveLocations();
+          renderManageLocationsList();
+          renderAll();
+          showToast('地點已移除', 'warning');
+        });
+      };
+
+      // ==========================================
+      // 12. 匯出 CSV 功能
+      // ==========================================
+      function exportMonthToCSV() {
+        const records = getFilteredMonthSchedules();
+        if (records.length === 0) {
+          showToast('本月沒有可匯出的資料', 'warning');
+          return;
+        }
+
+        const headers = ['日期', '開始時間', '結束時間', '學生姓名', '上課地點', '課程類型/計費模式', '課程總金額', '教練實拿', '抽成/場館差額', '狀態', '備註'];
+        const statusMap = { scheduled: '已排課', completed: '已完成', cancelled: '請假/取消' };
+
+        const rows = records.map(r => {
+          const locObj = getLocationObj(r.locationId);
+          let mode = '';
+          if (locObj.ruleType === 'est') {
+            const typeInfo = EST_FIXED_RATES[r.estCourseType || '1v1'] || EST_FIXED_RATES['1v1'];
+            mode = r.estCourseType === '1v1'
+              ? `EST 1v1 (第${r.estSeqNumber || '-'}堂)`
+              : `EST ${typeInfo.label} (固定)`;
+          } else {
+            mode = r.billingMode === 'commission' ? `抽成(${r.commissionRate}%)` : '單堂計算';
+          }
+          return [
+            r.date,
+            r.startTime,
+            r.endTime,
+            `"${r.studentName.replace(/"/g, '""')}"`,
+            `"${locObj.name.replace(/"/g, '""')}"`,
+            `"${mode}"`,
+            r.totalAmount,
+            r.netAmount,
+            r.commissionAmount,
+            statusMap[r.status] || r.status,
+            `"${(r.note || '').replace(/"/g, '""')}"`
+          ].join(',');
+        });
+
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `排課帳務報表_${state.currentYear}年${state.currentMonth + 1}月.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV 報表已下載');
+      }
+
+      // ==========================================
+      // 13. 事件綁定 (Event Listeners)
+      // ==========================================
+      function bindEvents() {
+        const on = (id, event, handler) => {
+          const el = document.getElementById(id);
+          if (el) el[event] = handler;
+          return el;
+        };
+
+        // 月份切換
+        on('prevMonthBtn', 'onclick', () => {
+          state.currentMonth--;
+          if (state.currentMonth < 0) {
+            state.currentMonth = 11;
+            state.currentYear--;
+          }
+          renderAll();
+        });
+
+        on('nextMonthBtn', 'onclick', () => {
+          state.currentMonth++;
+          if (state.currentMonth > 11) {
+            state.currentMonth = 0;
+            state.currentYear++;
+          }
+          renderAll();
+        });
+
+        on('todayBtn', 'onclick', () => {
+          const t = new Date();
+          state.currentYear = t.getFullYear();
+          state.currentMonth = t.getMonth();
+          renderAll();
+        });
+
+        // 檢視模式切換
+        const calBtn = document.getElementById('viewCalendarBtn');
+        const listBtn = document.getElementById('viewListBtn');
+        const calContainer = document.getElementById('calendarViewContainer');
+        const listContainer = document.getElementById('listViewContainer');
+
+        if (calBtn && listBtn && calContainer && listContainer) {
+          calBtn.onclick = () => {
+            state.viewMode = 'calendar';
+            calBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 bg-white text-morandi-primary shadow-xs';
+            listBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 text-morandi-muted hover:text-morandi-text';
+            calContainer.classList.remove('hidden');
+            listContainer.classList.add('hidden');
+            renderCalendarView();
+          };
+
+          listBtn.onclick = () => {
+            state.viewMode = 'list';
+            listBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 bg-white text-morandi-primary shadow-xs';
+            calBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 text-morandi-muted hover:text-morandi-text';
+            listContainer.classList.remove('hidden');
+            calContainer.classList.add('hidden');
+            renderListView();
+          };
+        }
+
+        // 篩選條件監聽
+        on('filterStudentInput', 'oninput', (e) => {
+          state.filterStudent = e.target.value;
+          if (state.viewMode === 'calendar') renderCalendarView();
+          else renderListView();
+        });
+
+        on('filterLocationSelect', 'onchange', (e) => {
+          state.filterLocation = e.target.value;
+          renderAll();
+        });
+
+        on('filterStatusSelect', 'onchange', (e) => {
+          state.filterStatus = e.target.value;
+          if (state.viewMode === 'calendar') renderCalendarView();
+          else renderListView();
+        });
+
+        // 新增排課 Modal 開關
+        on('openAddModalBtn', 'onclick', () => openScheduleModal());
+        document.querySelectorAll('.closeScheduleModal').forEach(btn => {
+          btn.onclick = closeScheduleModal;
+        });
+
+        // 地點切換時同步計費區塊
+        on('inputLocation', 'onchange', syncBillingSectionByLocation);
+        on('inputDate', 'onchange', () => {
+          const locEl = document.getElementById('inputLocation');
+          if (locEl && isEstLocation(locEl.value)) {
+            calculateEstBillingPreview();
+          }
+        });
+        on('inputStatus', 'onchange', () => {
+          const locEl = document.getElementById('inputLocation');
+          if (locEl && isEstLocation(locEl.value)) {
+            calculateEstBillingPreview();
+          }
+        });
+
+        // EST 課程類型按鈕與欄位監聽
+        document.querySelectorAll('.est-type-btn').forEach(btn => {
+          btn.onclick = () => setEstCourseTypeUI(btn.dataset.estType, true);
+        });
+        on('inputEstTotalAmount', 'oninput', calculateEstBillingPreview);
+        on('inputEstCountInTier', 'onchange', calculateEstBillingPreview);
+
+        // EST 級距表 Modal 開關與計算模式切換
+        on('openEstTierModalBtn', 'onclick', openEstTierModal);
+        on('formViewEstTableBtn', 'onclick', openEstTierModal);
+        on('closeEstTierModalBtn', 'onclick', () => {
+          const modal = document.getElementById('estTierModal');
+          if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        });
+        document.querySelectorAll('input[name="estCalcModeRadio"]').forEach(radio => {
+          radio.onchange = (e) => {
+            state.estCalcMode = e.target.value;
+            saveSettings();
+            saveSchedules();
+            renderAll();
+            const schedModal = document.getElementById('scheduleModal');
+            if (schedModal && !schedModal.classList.contains('hidden')) {
+              calculateEstBillingPreview();
+            }
+            showToast(state.estCalcMode === 'total_tier'
+              ? '已切換為「全月達標統一級距」計算'
+              : '已切換為「按累積順序分段累進」計算');
+          };
+        });
+
+        // 一般計費模式切換與即時計算
+        on('modeSingleBtn', 'onclick', () => setBillingModeUI('single'));
+        on('modeCommissionBtn', 'onclick', () => setBillingModeUI('commission'));
+        ['inputSingleTotal', 'inputSingleDeduction', 'inputCommTotal', 'inputCommRate'].forEach(id => {
+          on(id, 'oninput', calculateBillingPreview);
+        });
+
+        // 快速新增地點區塊
+        on('toggleQuickLocationBtn', 'onclick', () => {
+          const box = document.getElementById('quickLocationBox');
+          if (box) box.classList.toggle('hidden');
+        });
+
+        on('saveQuickLocBtn', 'onclick', () => {
+          const nameInput = document.getElementById('quickLocName');
+          const ruleSelect = document.getElementById('quickLocRuleType');
+          if (!nameInput) return;
+          const name = nameInput.value.trim();
+          const ruleType = ruleSelect ? ruleSelect.value : 'standard';
+          if (!name) {
+            showToast('請輸入地點名稱', 'warning');
+            return;
+          }
+          const newLoc = {
+            id: 'loc_' + Date.now(),
+            name: name,
+            colorId: state.selectedQuickColor,
+            ruleType: ruleType
+          };
+          state.locations.push(newLoc);
+          saveLocations();
+          renderLocationDropdownsAndLegend();
+          const inputLoc = document.getElementById('inputLocation');
+          if (inputLoc) inputLoc.value = newLoc.id;
+          syncBillingSectionByLocation();
+          nameInput.value = '';
+          const box = document.getElementById('quickLocationBox');
+          if (box) box.classList.add('hidden');
+          showToast(`已新增地點「${name}」`);
+        });
+
+        // 提交排課表單
+        on('scheduleForm', 'onsubmit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('editScheduleId').value;
+          const studentName = document.getElementById('inputStudentName').value.trim();
+          const date = document.getElementById('inputDate').value;
+          const startTime = document.getElementById('inputStartTime').value;
+          const endTime = document.getElementById('inputEndTime').value;
+          const locationId = document.getElementById('inputLocation').value;
+          const status = document.getElementById('inputStatus').value;
+          const note = document.getElementById('inputNote').value.trim();
+
+          let recordData = {
+            id: editId || ('sched_' + Date.now()),
+            studentName,
+            date,
+            startTime,
+            endTime,
+            locationId,
+            status,
+            note
+          };
+
+          if (isEstLocation(locationId)) {
+            const estCourseType = document.getElementById('inputEstCourseType').value;
+            const estCountInTier = document.getElementById('inputEstCountInTier').checked;
+            const { total, net, comm } = calculateEstBillingPreview();
+            recordData = {
+              ...recordData,
+              billingMode: 'est',
+              estCourseType,
+              estCountInTier,
+              totalAmount: total,
+              netAmount: net,
+              commissionAmount: comm
+            };
+          } else {
+            const billingMode = document.getElementById('inputBillingMode').value;
+            const { total, net, comm } = calculateBillingPreview();
+            const commissionRate = billingMode === 'commission'
+              ? Number(document.getElementById('inputCommRate').value)
+              : (total > 0 ? Math.round((net / total) * 10000) / 100 : 100);
+            recordData = {
+              ...recordData,
+              billingMode,
+              totalAmount: total,
+              commissionRate,
+              netAmount: net,
+              commissionAmount: comm
+            };
+          }
+
+          if (editId) {
+            const idx = state.schedules.findIndex(s => s.id === editId);
+            if (idx !== -1) state.schedules[idx] = recordData;
+            showToast('排課紀錄已更新');
+          } else {
+            state.schedules.push(recordData);
+            showToast('已新增排課紀錄');
+          }
+
+          const [yStr, mStr] = date.split('-');
+          state.currentYear = Number(yStr);
+          state.currentMonth = Number(mStr) - 1;
+
+          saveSchedules();
+          closeScheduleModal();
+          renderAll();
+        });
+
+        // 地點管理 Modal
+        const locModal = document.getElementById('locationModal');
+        on('openLocationManagerBtn', 'onclick', () => {
+          renderManageLocationsList();
+          if (locModal) {
+            locModal.classList.remove('hidden');
+            locModal.classList.add('flex');
+          }
+        });
+        on('closeLocationModalBtn', 'onclick', () => {
+          if (locModal) {
+            locModal.classList.add('hidden');
+            locModal.classList.remove('flex');
+          }
+        });
+
+        on('addLocationForm', 'onsubmit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('newLocNameInput');
+          const ruleSelect = document.getElementById('newLocRuleTypeSelect');
+          if (!input) return;
+          const ruleType = ruleSelect ? ruleSelect.value : 'standard';
+          const name = input.value.trim();
+          if (!name) return;
+          state.locations.push({
+            id: 'loc_' + Date.now(),
+            name,
+            colorId: state.selectedModalColor,
+            ruleType
+          });
+          saveLocations();
+          input.value = '';
+          renderManageLocationsList();
+          renderAll();
+          showToast(`已新增地點「${name}」`);
+        });
+
+        // 更多工具選單
+        const toolsBtn = document.getElementById('toolsMenuBtn');
+        const toolsDropdown = document.getElementById('toolsDropdown');
+        if (toolsBtn && toolsDropdown) {
+          toolsBtn.onclick = (e) => {
+            e.stopPropagation();
+            toolsDropdown.classList.toggle('hidden');
+          };
+          document.addEventListener('click', () => {
+            toolsDropdown.classList.add('hidden');
+          });
+        }
+
+        on('exportCsvBtn', 'onclick', exportMonthToCSV);
+
+        on('resetDemoBtn', 'onclick', () => {
+          showConfirm('重置範例資料', '這將會載入當月的預設範例課程（不會刪除您自訂的地點），確定要執行嗎？', () => {
+            state.schedules = generateDemoSchedules(state.currentYear, state.currentMonth);
+            saveSchedules();
+            renderAll();
+            showToast('已重置為範例資料');
+          });
+        });
+
+        on('clearAllDataBtn', 'onclick', () => {
+          showConfirm('清空所有紀錄', '確定要清空所有月份的排課紀錄嗎？此動作無法復原。', () => {
+            state.schedules = [];
+            saveSchedules();
+            renderAll();
+            showToast('已清空所有排課紀錄', 'warning');
+          });
+        });
+      }
+
+      // ==========================================
+      // 14. 啟動應用程式
+      // ==========================================
+      function initApp() {
+        loadData();
+        renderColorPickers();
+        bindEvents();
+        renderAll();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
