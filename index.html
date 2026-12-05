@@ -1,0 +1,3618 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COACH STUDIO | 私人教練排課與帳務系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            studio: {
+              bg: 'var(--theme-bg)',
+              card: 'var(--theme-card)',
+              pillActive: 'var(--theme-pill-active)',
+              pillSoft: 'var(--theme-pill-soft)',
+              text: 'var(--theme-text)',
+              muted: 'var(--theme-muted)',
+              border: 'var(--theme-border)',
+              primary: 'var(--theme-primary)',
+              primaryHover: 'var(--theme-primary-hover)',
+              accent: 'var(--theme-accent)'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --theme-bg: #F5F2EC;
+      --theme-card: #FFFFFF;
+      --theme-pill-active: #E6DFD3;
+      --theme-pill-soft: #EFECE6;
+      --theme-text: #2C2926;
+      --theme-muted: #827B72;
+      --theme-border: #E8E2D7;
+      --theme-primary: #6E5D4F;
+      --theme-primary-hover: #584A3E;
+      --theme-accent: #4E7A63;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--theme-bg);
+      color: var(--theme-text);
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .brand-title-font {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      letter-spacing: 0.16em;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .swipe-item-content {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .swipe-item-content.swiping {
+      transition: none;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #estAttendancePrintArea, #estAttendancePrintArea * {
+        visibility: visible;
+      }
+      #estAttendancePrintArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF !important;
+        padding: 8px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+  <!-- 頂部導覽與品牌區 -->
+  <header class="sticky top-0 z-30 bg-studio-bg/95 backdrop-blur-md border-b border-studio-border">
+    <div class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-3 pb-2.5">
+      <!-- 第一列：月份切換與新增操作 -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex items-center bg-studio-card border border-studio-border rounded-full px-1.5 py-1 shadow-2xs shrink-0">
+          <button type="button" id="prevMonthBtn" class="w-7 h-7 rounded-full flex items-center justify-center text-studio-muted hover:text-studio-text hover:bg-studio-pillSoft transition cursor-pointer" title="上個月">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
+          </button>
+          <span id="currentMonthDisplay" class="px-2.5 text-xs sm:text-sm font-bold text-studio-text whitespace-nowrap">2026年 12月</span>
+          <button type="button" id="nextMonthBtn" class="w-7 h-7 rounded-full flex items-center justify-center text-studio-muted hover:text-studio-text hover:bg-studio-pillSoft transition cursor-pointer" title="下個月">
+            <i class="fa-solid fa-chevron-right text-xs"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="themePaletteBtn" class="inline-flex items-center gap-1.5 bg-studio-card border border-studio-border rounded-full px-2.5 py-1.5 text-studio-primary hover:bg-studio-pillSoft transition shadow-2xs cursor-pointer" title="切換主題配色">
+            <span class="w-2.5 h-2.5 rounded-full bg-studio-primary"></span>
+            <i class="fa-solid fa-palette text-xs"></i>
+          </button>
+
+          <button type="button" id="openCloudSyncModalBtn" class="inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full px-2.5 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap" title="手機 / 平板跨裝置雲端同步">
+            <i id="cloudSyncIcon" class="fa-solid fa-cloud text-[11px]"></i>
+            <span id="cloudSyncStatusLabel">未同步</span>
+          </button>
+
+          <button type="button" id="openAddGroupModalBtn" class="inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full px-3 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap">
+            <i class="fa-solid fa-users text-[11px]"></i>
+            <span>新增團課</span>
+          </button>
+
+          <button type="button" id="openAddScheduleModalBtn" class="inline-flex items-center gap-1 bg-studio-primary hover:bg-studio-primaryHover text-white rounded-full px-3 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap">
+            <i class="fa-solid fa-plus text-[11px]"></i>
+            <span>新增排課</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 品牌標題區 -->
+      <div class="text-center mt-2.5">
+        <div class="inline-flex items-center justify-center gap-1.5 group cursor-pointer" id="editBrandTrigger" title="點擊編輯工作室名稱">
+          <h1 id="brandTitleDisplay" class="brand-title-font text-base sm:text-lg font-bold text-studio-text uppercase">COACH STUDIO</h1>
+          <i class="fa-solid fa-pen text-[10px] text-studio-muted group-hover:text-studio-text transition"></i>
+        </div>
+        <p id="brandSubtitleDisplay" class="text-[10px] tracking-[0.18em] text-studio-muted uppercase mt-0.5">SCHEDULE &amp; COMMISSION LAB</p>
+      </div>
+
+      <!-- 膠囊分頁導覽列 -->
+      <nav aria-label="功能分頁導覽" class="mt-3 flex items-center sm:justify-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <button type="button" data-tab="calendar" class="nav-pill-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-studio-pillActive text-studio-text shadow-2xs">
+          排課行事曆
+        </button>
+        <button type="button" data-tab="list" class="nav-pill-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer text-studio-muted hover:text-studio-text hover:bg-studio-pillSoft/70">
+          課程明細
+        </button>
+        <button type="button" data-tab="students" class="nav-pill-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer text-studio-muted hover:text-studio-text hover:bg-studio-pillSoft/70">
+          學員總覽
+        </button>
+        <button type="button" data-tab="est_sheet" class="nav-pill-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer text-studio-muted hover:text-studio-text hover:bg-studio-pillSoft/70">
+          EST 出席表
+        </button>
+        <button type="button" data-tab="locations" class="nav-pill-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer text-studio-muted hover:text-studio-text hover:bg-studio-pillSoft/70">
+          地點與級距
+        </button>
+        <button type="button" data-tab="stats" class="nav-pill-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer text-studio-muted hover:text-studio-text hover:bg-studio-pillSoft/70">
+          月結統計
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 space-y-4">
+    <!-- 頂部三欄摘要數據卡 -->
+    <section class="grid grid-cols-3 gap-2.5 sm:gap-4">
+      <div class="bg-studio-card rounded-2xl p-3 sm:p-4 border border-studio-border shadow-2xs">
+        <div class="text-[11px] font-medium text-studio-muted truncate">本月有效堂數</div>
+        <div class="mt-1 flex items-baseline gap-1">
+          <span id="summaryTotalClasses" class="text-xl sm:text-2xl font-bold text-studio-text">0</span>
+          <span class="text-xs text-studio-muted">堂</span>
+        </div>
+        <div class="mt-1 text-[11px] text-studio-muted">
+          完成 <strong id="summaryCompletedClasses" class="text-studio-text">0</strong> · 待上 <strong id="summaryScheduledClasses" class="text-studio-text">0</strong>
+        </div>
+      </div>
+
+      <div class="bg-studio-card rounded-2xl p-3 sm:p-4 border border-studio-border shadow-2xs">
+        <div class="text-[11px] font-medium text-studio-muted truncate">教練實拿總額</div>
+        <div class="mt-1 flex items-baseline gap-0.5">
+          <span class="text-xs font-bold text-studio-accent">NT$</span>
+          <span id="summaryNetIncome" class="text-lg sm:text-2xl font-bold text-studio-accent truncate">0</span>
+        </div>
+        <div class="mt-1 text-[11px] text-studio-muted truncate">
+          已入帳 $<span id="summaryCompletedIncome">0</span>
+        </div>
+      </div>
+
+      <div class="bg-studio-card rounded-2xl p-3 sm:p-4 border border-studio-border shadow-2xs">
+        <div class="text-[11px] font-medium text-studio-muted truncate">EST 1v1 累計</div>
+        <div class="mt-1 flex items-baseline gap-1">
+          <span id="summaryEstCount" class="text-xl sm:text-2xl font-bold text-studio-text">0</span>
+          <span class="text-xs text-studio-muted">堂</span>
+        </div>
+        <div class="mt-1 text-[11px] text-studio-accent font-medium truncate">
+          目前 $<span id="summaryEstCurrentRate">100</span>/堂
+        </div>
+      </div>
+    </section>
+
+    <!-- 獨立白色圓角篩選卡 -->
+    <section id="globalFilterCard" class="bg-studio-card rounded-3xl p-4 sm:p-5 border border-studio-border shadow-2xs space-y-3">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass text-studio-muted text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input type="text" id="filterStudentInput" placeholder="搜尋學員完整姓名或課程備註..." class="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-studio-pillSoft/55 border border-studio-border rounded-full focus:outline-none focus:border-studio-primary transition" />
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <select id="filterStatusSelect" class="px-3.5 py-1.5 text-xs font-semibold bg-studio-pillSoft border border-studio-border rounded-full text-studio-text focus:outline-none cursor-pointer">
+          <option value="ALL">全部狀態</option>
+          <option value="scheduled">已排課</option>
+          <option value="completed">已完成</option>
+          <option value="cancelled">請假/取消</option>
+        </select>
+
+        <button type="button" id="todayBtn" class="px-3.5 py-1.5 text-xs font-semibold text-studio-text hover:bg-studio-pillSoft rounded-full transition cursor-pointer">
+          回到本月
+        </button>
+      </div>
+
+      <div id="locationFilterPills" class="flex flex-wrap items-center gap-2 pt-0.5"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 分頁 1：排課行事曆 (支援 月曆 / 當週 / 時間表 自由切換) -->
+    <!-- ========================================== -->
+    <section id="tabPanel-calendar" class="tab-panel space-y-4">
+      <div id="multiPasteBanner" class="hidden bg-studio-primary text-white rounded-2xl p-3.5 sm:px-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+            <i class="fa-regular fa-copy text-xs"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-bold truncate" id="multiPasteSourceTitle">已複製課程：請在下方月曆點選要貼上的日期</div>
+            <div class="text-[11px] text-white/85" id="multiPasteCountText">已選取 0 個日期（點擊月曆格子可複選或取消）</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
+          <button type="button" id="cancelMultiPasteBtn" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition cursor-pointer">
+            取消
+          </button>
+          <button type="button" id="confirmMultiPasteBtn" class="px-4 py-1.5 rounded-full bg-white text-studio-primary hover:bg-stone-100 text-xs font-bold shadow-2xs transition cursor-pointer">
+            貼上到所選日期 (0)
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-studio-card rounded-3xl p-4 sm:p-6 border border-studio-border shadow-2xs space-y-3">
+        <!-- 標題與視圖模式切換列 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-studio-border">
+          <div class="flex items-center justify-between sm:justify-start gap-2.5">
+            <div class="flex items-center gap-2">
+              <i class="fa-regular fa-calendar text-studio-muted text-sm"></i>
+              <h2 id="calendarViewHeading" class="text-sm sm:text-base font-bold text-studio-text">本月排課行事曆</h2>
+            </div>
+            <!-- 週切換控制列 (當週 / 時間表視圖顯示) -->
+            <div id="weekNavControls" class="hidden items-center gap-1 bg-studio-pillSoft px-2 py-1 rounded-full border border-studio-border">
+              <button type="button" id="prevWeekBtn" class="w-5 h-5 rounded-full flex items-center justify-center text-studio-muted hover:text-studio-text hover:bg-studio-card transition cursor-pointer" title="上一週">
+                <i class="fa-solid fa-chevron-left text-[10px]"></i>
+              </button>
+              <span id="weekRangeLabel" class="text-[11px] font-semibold text-studio-text px-1.5 whitespace-nowrap">12/01 - 12/07</span>
+              <button type="button" id="nextWeekBtn" class="w-5 h-5 rounded-full flex items-center justify-center text-studio-muted hover:text-studio-text hover:bg-studio-card transition cursor-pointer" title="下一週">
+                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+            <!-- 檢視模式膠囊 -->
+            <div class="inline-flex bg-studio-pillSoft p-1 rounded-full border border-studio-border">
+              <button type="button" data-cal-mode="month" class="cal-mode-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-studio-card text-studio-text shadow-2xs cursor-pointer">
+                當月月曆
+              </button>
+              <button type="button" data-cal-mode="week" class="cal-mode-btn px-3 py-1 rounded-full text-xs font-medium transition text-studio-muted hover:text-studio-text cursor-pointer">
+                當週視圖
+              </button>
+              <button type="button" data-cal-mode="timeline" class="cal-mode-btn px-3 py-1 rounded-full text-xs font-medium transition text-studio-muted hover:text-studio-text cursor-pointer">
+                時間表
+              </button>
+            </div>
+            <span class="text-[11px] text-studio-muted hidden md:inline">點擊課程「簽到 / 請假」可一鍵更新狀態</span>
+          </div>
+        </div>
+
+        <!-- 視圖 A：當月月曆格 -->
+        <div id="calendarMonthWrapper">
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-studio-muted pb-2 border-b border-studio-border">
+            <div>週日</div>
+            <div>週一</div>
+            <div>週二</div>
+            <div>週三</div>
+            <div>週四</div>
+            <div>週五</div>
+            <div>週六</div>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-7 border-l border-studio-border"></div>
+        </div>
+
+        <!-- 視圖 B：當週 7 日視圖 -->
+        <div id="calendarWeekWrapper" class="hidden space-y-2.5"></div>
+
+        <!-- 視圖 C：時間表視圖 (每日 09:00 - 22:00 時段軸) -->
+        <div id="calendarTimelineWrapper" class="hidden space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 分頁 2：課程明細列表 -->
+    <!-- ========================================== -->
+    <section id="tabPanel-list" class="tab-panel hidden space-y-4">
+      <div class="bg-studio-card rounded-3xl p-4 sm:p-6 border border-studio-border shadow-2xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-studio-border">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-list-ul text-studio-muted text-sm"></i>
+            <h2 class="text-sm sm:text-base font-bold text-studio-text">本月排課課程明細</h2>
+            <span id="listCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-studio-pillSoft text-studio-text">0 筆</span>
+          </div>
+          <button type="button" id="exportCsvBtn" class="px-3.5 py-1.5 rounded-full bg-studio-pillActive hover:opacity-85 text-studio-text text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>匯出本月 CSV</span>
+          </button>
+        </div>
+        <div id="scheduleListContainer" class="divide-y divide-studio-border"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 分頁 3：學員總覽 (含續課加購與個別圖表匯出) -->
+    <!-- ========================================== -->
+    <section id="tabPanel-students" class="tab-panel hidden space-y-4">
+      <div class="bg-studio-card rounded-3xl p-4 sm:p-6 border border-studio-border shadow-2xs space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-studio-border">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-studio-text">學員購課與剩餘堂數總覽</h2>
+            <p class="text-[11px] text-studio-muted mt-0.5">支援「續課」加購堂數、匯出學員專屬上課時間圖表，卡片向左滑動可刪除</p>
+          </div>
+          <span id="studentTotalCountBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-studio-pillSoft text-studio-text">0 位學員</span>
+        </div>
+
+        <!-- 新增 / 編輯學員表單 -->
+        <form id="studentForm" class="p-3.5 sm:p-4 rounded-2xl bg-studio-pillSoft/55 border border-studio-border space-y-3">
+          <input type="hidden" id="stuEditId" value="" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-studio-muted mb-1">學員姓名 *</label>
+              <input type="text" id="stuNameInput" required placeholder="例如：王小明" class="w-full px-3 py-2 text-xs bg-studio-card border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-studio-muted mb-1">常駐上課地點</label>
+              <select id="stuDefaultLocationSelect" class="w-full px-3 py-2 text-xs bg-studio-card border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-studio-muted mb-1">預設課別 (EST 適用)</label>
+              <select id="stuDefaultCourseSelect" class="w-full px-3 py-2 text-xs bg-studio-card border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary">
+                <option value="1v1">一般 1v1</option>
+                <option value="trial_1v1">體驗 1v1</option>
+                <option value="1v2">一般 1v2</option>
+                <option value="trial_1v2">體驗 1v2</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-studio-muted mb-1">購買總堂數</label>
+              <input type="number" id="stuPurchasedInput" min="0" value="10" class="w-full px-3 py-2 text-xs bg-studio-card border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-studio-muted mb-1">系統前已用堂數</label>
+              <input type="number" id="stuPriorUsedInput" min="0" value="0" class="w-full px-3 py-2 text-xs bg-studio-card border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-studio-muted mb-1">購課總金額 ($)</label>
+              <input type="number" id="stuPackageFeeInput" min="0" step="100" value="0" class="w-full px-3 py-2 text-xs bg-studio-card border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-studio-muted mb-1">付款方式</label>
+              <select id="stuPaymentMethodInput" class="w-full px-3 py-2 text-xs bg-studio-card border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary">
+                <option value="匯款">匯款</option>
+                <option value="現金">現金</option>
+                <option value="刷卡">刷卡</option>
+                <option value="LINE Pay">LINE Pay</option>
+                <option value="分期">分期</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="cancelStuEditBtn" class="hidden px-3.5 py-1.5 rounded-full text-xs font-semibold bg-studio-card border border-studio-border text-studio-muted hover:text-studio-text cursor-pointer">
+              取消編輯
+            </button>
+            <button type="submit" id="saveStuBtn" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-studio-primary hover:bg-studio-primaryHover text-white shadow-2xs transition cursor-pointer">
+              新增學員檔案
+            </button>
+          </div>
+        </form>
+
+        <!-- 學員卡片列表 -->
+        <div id="studentsOverviewList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 分頁 4：EST 吃睡練 · 當月所有學員出席名單表 -->
+    <!-- ========================================== -->
+    <section id="tabPanel-est_sheet" class="tab-panel hidden space-y-4">
+      <div class="bg-studio-card rounded-3xl p-4 sm:p-6 border border-studio-border shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-studio-border">
+          <div>
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-table-cells text-studio-accent"></i>
+              <h2 class="text-base sm:text-lg font-bold text-studio-text">EST 吃睡練 · 當月學員出席名單表</h2>
+            </div>
+            <p class="text-xs text-studio-muted mt-0.5">比照場館紙本時段出席表格式自動彙整，支援匯出高解析圖檔或直接列印</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex bg-studio-pillSoft p-1 rounded-full border border-studio-border">
+              <button type="button" data-est-half="first" class="est-half-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-studio-card text-studio-text shadow-2xs cursor-pointer">
+                1 - 15 日
+              </button>
+              <button type="button" data-est-half="second" class="est-half-btn px-3 py-1 rounded-full text-xs font-medium transition text-studio-muted hover:text-studio-text cursor-pointer">
+                16 - 31 日
+              </button>
+              <button type="button" data-est-half="full" class="est-half-btn px-3 py-1 rounded-full text-xs font-medium transition text-studio-muted hover:text-studio-text cursor-pointer">
+                全月整表
+              </button>
+            </div>
+
+            <button type="button" id="exportEstSheetPngBtn" class="px-3.5 py-1.5 rounded-full bg-studio-primary hover:bg-studio-primaryHover text-white text-xs font-semibold shadow-2xs flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-regular fa-image"></i>
+              <span>匯出出席表圖片</span>
+            </button>
+            <button type="button" id="printEstSheetBtn" class="px-3.5 py-1.5 rounded-full bg-studio-pillActive hover:opacity-85 text-studio-text text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-print"></i>
+              <span>列印</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-studio-pillSoft/60 px-3.5 py-2.5 rounded-2xl border border-studio-border">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-studio-text">表頭教練名稱：</span>
+            <input type="text" id="estSheetCoachNameInput" value="Gill" maxlength="20" class="w-28 px-3 py-1 text-xs font-bold bg-studio-card text-studio-text border border-studio-border rounded-full focus:outline-none focus:border-studio-primary" />
+          </div>
+          <div class="flex items-center gap-3 text-studio-muted">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="estSheetIncludeCancelled" class="rounded text-studio-primary" />
+              <span>顯示請假/取消紀錄</span>
+            </label>
+            <span id="estSheetTotalBadge" class="font-bold text-studio-accent">本月 EST 共 0 堂</span>
+          </div>
+        </div>
+
+        <div id="estAttendancePrintArea" class="bg-white text-stone-900 rounded-2xl border border-stone-300 p-3 sm:p-5 overflow-x-auto">
+          <div id="estAttendanceSheetContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 分頁 5：地點管理與 EST 階梯級距設定 -->
+    <!-- ========================================== -->
+    <section id="tabPanel-locations" class="tab-panel hidden space-y-4">
+      <!-- 卡片 A：地點與顏色標記管理 -->
+      <div class="bg-studio-card rounded-3xl p-4 sm:p-6 border border-studio-border shadow-2xs space-y-4">
+        <div class="flex items-center justify-between pb-2 border-b border-studio-border">
+          <h2 class="text-sm sm:text-base font-bold text-studio-text">地點與顏色標記管理</h2>
+          <span class="text-[11px] text-studio-muted">新增地點會自動成為獨立統計項目</span>
+        </div>
+
+        <!-- 新增地點表單 -->
+        <div class="p-3.5 rounded-2xl bg-studio-pillSoft/55 border border-studio-border space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="newLocationNameInput" placeholder="輸入新上課地點名稱 (例如：永康場館)" class="flex-1 px-3.5 py-2 text-xs bg-studio-card border border-studio-border rounded-full focus:outline-none focus:border-studio-primary" />
+            <button type="button" id="addLocationBtn" class="px-5 py-2 rounded-full bg-studio-primary hover:bg-studio-primaryHover text-white text-xs font-semibold shadow-2xs transition cursor-pointer">
+              新增地點
+            </button>
+          </div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-studio-muted">選擇地點顏色：</span>
+            <div id="quickColorSwatches" class="flex flex-wrap items-center gap-2"></div>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-studio-card border border-studio-border text-[11px] font-semibold text-studio-text cursor-pointer">
+              <i class="fa-solid fa-eye-dropper text-studio-primary"></i>
+              <span>自訂色</span>
+              <input type="color" id="customLocationHexPicker" value="#4E7A63" class="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 現有地點列表 -->
+        <div id="manageLocationsList" class="divide-y divide-studio-border"></div>
+      </div>
+
+      <!-- 卡片 B：EST 吃睡練 1v1 階梯級距設定 -->
+      <div class="bg-studio-card rounded-3xl p-4 sm:p-6 border border-studio-border shadow-2xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-studio-border">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-studio-text">EST 吃睡練 · 1v1 階梯級距設定</h2>
+            <p class="text-[11px] text-studio-muted mt-0.5">一般 1v1 依當月累計有效堂數自動套用級距；體驗 1v1 ($400)、1v2 ($600)、體驗 1v2 ($700) 為固定金額</p>
+          </div>
+          <select id="estCalcModeSelect" class="px-3 py-1.5 text-xs font-semibold bg-studio-pillSoft border border-studio-border rounded-full text-studio-text focus:outline-none cursor-pointer">
+            <option value="progressive_tier">累進制 (依序對應各區間單價)</option>
+            <option value="retroactive_tier">全額回溯制 (達標後全月套用最高單價)</option>
+          </select>
+        </div>
+
+        <div id="estTierContainer" class="space-y-2.5"></div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="addEstTierBtn" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-studio-pillSoft hover:bg-studio-pillActive text-studio-text transition cursor-pointer">
+            + 新增級距區間
+          </button>
+          <button type="button" id="saveEstTiersBtn" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-studio-primary hover:bg-studio-primaryHover text-white shadow-2xs transition cursor-pointer">
+            儲存級距設定
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 分頁 6：月結統計 (EST 1v1/1v2 明細 + 各地點獨立堂數與總金額收入) -->
+    <!-- ========================================== -->
+    <section id="tabPanel-stats" class="tab-panel hidden space-y-4">
+      <div class="bg-studio-card rounded-3xl p-4 sm:p-6 border border-studio-border shadow-2xs space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-studio-border">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-studio-text">本月營收與場地分布月結統計</h2>
+            <p class="text-[11px] text-studio-muted mt-0.5">自動排除「請假/取消」課程，完整拆解 EST 1v1/1v2 與各地點堂數及當月總金額收入</p>
+          </div>
+          <button type="button" id="clearAllDataBtn" class="px-3 py-1.5 rounded-full text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition cursor-pointer">
+            清空重設資料
+          </button>
+        </div>
+
+        <!-- 私人課與團課小計 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="p-4 rounded-2xl bg-studio-pillSoft/50 border border-studio-border flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-studio-text">私人課程實拿小計</div>
+              <div class="text-[11px] text-studio-muted mt-0.5">共 <strong id="statPrivateClasses" class="text-studio-text">0</strong> 堂有效私人課程</div>
+            </div>
+            <div class="text-lg font-bold text-studio-text">NT$ <span id="statPrivateIncome">0</span></div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-indigo-50/75 border border-indigo-200 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                <i class="fa-solid fa-users text-indigo-600"></i>
+                <span>團課月結實拿小計</span>
+              </div>
+              <div class="text-[11px] text-indigo-900/80 mt-0.5">共 <strong id="statGroupClasses" class="text-indigo-950">0</strong> 堂 · 累計 <strong id="statGroupHeadcount" class="text-indigo-950">0</strong> 人次</div>
+            </div>
+            <div class="text-lg font-bold text-indigo-700">NT$ <span id="statGroupIncome">0</span></div>
+          </div>
+        </div>
+
+        <!-- EST 吃睡練 1v1 / 1v2 堂數與抽成明細卡片 -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-emerald-200/80">
+            <h3 class="text-xs sm:text-sm font-bold text-emerald-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-dumbbell text-emerald-700"></i>
+              <span>EST 吃睡練 · 1v1 與 1v2 堂數統計明細</span>
+            </h3>
+            <span id="statEstSummaryBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-700 text-white">
+              合計 0 堂 · 實拿 NT$ 0
+            </span>
+          </div>
+          <div id="statEstBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- 各地點獨立堂數與當月總金額收入 -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-studio-pillSoft/40 border border-studio-border space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <h3 class="text-xs sm:text-sm font-bold text-studio-text">各地點獨立堂數與當月總金額收入</h3>
+            <span class="text-[11px] text-studio-muted">含所有新增地點之堂數、當月總營收與教練實拿</span>
+          </div>
+          <div id="locationStatsList" class="space-y-3"></div>
+        </div>
+
+        <!-- 本月團課明細 -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-studio-pillSoft/40 border border-studio-border space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-studio-border">
+            <h3 class="text-xs sm:text-sm font-bold text-studio-text flex items-center gap-1.5">
+              <i class="fa-solid fa-users text-indigo-600"></i>
+              <span>本月團課月結明細</span>
+            </h3>
+            <span id="groupStatsCountBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">0 堂團課</span>
+          </div>
+          <div id="groupStatsDetailList" class="divide-y divide-studio-border"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 1：新增 / 編輯私人排課 -->
+  <!-- ========================================== -->
+  <div id="scheduleModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-studio-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-studio-border shadow-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-studio-border">
+        <h3 id="scheduleModalTitle" class="text-base font-bold text-studio-text">新增私人排課</h3>
+        <button type="button" id="closeScheduleModalBtn" class="w-8 h-8 rounded-full flex items-center justify-center text-studio-muted hover:bg-studio-pillSoft cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="scheduleForm" class="space-y-3.5">
+        <input type="hidden" id="editScheduleId" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold text-studio-muted mb-1">學員姓名 *</label>
+          <input type="text" id="inputStudentName" list="studentNamesDatalist" required placeholder="輸入或選擇學員姓名" class="w-full px-3.5 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+          <datalist id="studentNamesDatalist"></datalist>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">上課地點 *</label>
+            <select id="inputLocation" class="w-full px-3.5 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">課程狀態</label>
+            <select id="inputStatus" class="w-full px-3.5 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary">
+              <option value="scheduled">已排課</option>
+              <option value="completed">已完成簽到</option>
+              <option value="cancelled">請假/取消</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- EST 專屬課別選擇 -->
+        <div id="estCourseTypeSection" class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+          <label class="block text-xs font-bold text-emerald-950">EST 吃睡練課別</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="estCourseType" value="1v1" checked class="peer sr-only" />
+              <div class="p-2 rounded-xl border border-emerald-200 bg-white text-center peer-checked:bg-emerald-700 peer-checked:text-white peer-checked:border-emerald-700 transition">
+                <div class="text-xs font-bold">一般 1v1</div>
+                <div class="text-[10px] opacity-85">階梯累計</div>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="estCourseType" value="trial_1v1" class="peer sr-only" />
+              <div class="p-2 rounded-xl border border-emerald-200 bg-white text-center peer-checked:bg-emerald-700 peer-checked:text-white peer-checked:border-emerald-700 transition">
+                <div class="text-xs font-bold">體驗 1v1</div>
+                <div class="text-[10px] opacity-85">$400/堂</div>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="estCourseType" value="1v2" class="peer sr-only" />
+              <div class="p-2 rounded-xl border border-emerald-200 bg-white text-center peer-checked:bg-emerald-700 peer-checked:text-white peer-checked:border-emerald-700 transition">
+                <div class="text-xs font-bold">一般 1v2</div>
+                <div class="text-[10px] opacity-85">$600/堂</div>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="estCourseType" value="trial_1v2" class="peer sr-only" />
+              <div class="p-2 rounded-xl border border-emerald-200 bg-white text-center peer-checked:bg-emerald-700 peer-checked:text-white peer-checked:border-emerald-700 transition">
+                <div class="text-xs font-bold">體驗 1v2</div>
+                <div class="text-[10px] opacity-85">$700/堂</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">日期 *</label>
+            <input type="date" id="inputDate" required class="w-full px-2.5 py-2 text-xs sm:text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">開始時間</label>
+            <input type="time" id="inputStartTime" value="10:00" required class="w-full px-2.5 py-2 text-xs sm:text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">結束時間 (+1h)</label>
+            <input type="time" id="inputEndTime" value="11:00" required class="w-full px-2.5 py-2 text-xs sm:text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+          </div>
+        </div>
+
+        <!-- 重複排課設定 (自選星期與週數) -->
+        <div id="repeatScheduleSection" class="p-3 rounded-2xl bg-studio-pillSoft/55 border border-studio-border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-studio-text cursor-pointer">
+              <input type="checkbox" id="inputRepeatToggle" class="rounded text-studio-primary" />
+              <span>重複排課（可自選星期與週數）</span>
+            </label>
+            <span id="repeatPreviewBadge" class="hidden text-[11px] font-bold text-studio-accent">預計建立 1 堂</span>
+          </div>
+
+          <div id="repeatOptionsPanel" class="hidden space-y-2.5 pt-1 border-t border-studio-border">
+            <div>
+              <span class="block text-[11px] font-semibold text-studio-muted mb-1">勾選重複星期：</span>
+              <div class="grid grid-cols-7 gap-1 text-center">
+                <label class="cursor-pointer"><input type="checkbox" class="repeat-weekday-cb peer sr-only" value="0" /><div class="py-1 rounded-lg text-xs font-semibold bg-white border border-studio-border peer-checked:bg-studio-primary peer-checked:text-white">日</div></label>
+                <label class="cursor-pointer"><input type="checkbox" class="repeat-weekday-cb peer sr-only" value="1" /><div class="py-1 rounded-lg text-xs font-semibold bg-white border border-studio-border peer-checked:bg-studio-primary peer-checked:text-white">一</div></label>
+                <label class="cursor-pointer"><input type="checkbox" class="repeat-weekday-cb peer sr-only" value="2" /><div class="py-1 rounded-lg text-xs font-semibold bg-white border border-studio-border peer-checked:bg-studio-primary peer-checked:text-white">二</div></label>
+                <label class="cursor-pointer"><input type="checkbox" class="repeat-weekday-cb peer sr-only" value="3" /><div class="py-1 rounded-lg text-xs font-semibold bg-white border border-studio-border peer-checked:bg-studio-primary peer-checked:text-white">三</div></label>
+                <label class="cursor-pointer"><input type="checkbox" class="repeat-weekday-cb peer sr-only" value="4" /><div class="py-1 rounded-lg text-xs font-semibold bg-white border border-studio-border peer-checked:bg-studio-primary peer-checked:text-white">四</div></label>
+                <label class="cursor-pointer"><input type="checkbox" class="repeat-weekday-cb peer sr-only" value="5" /><div class="py-1 rounded-lg text-xs font-semibold bg-white border border-studio-border peer-checked:bg-studio-primary peer-checked:text-white">五</div></label>
+                <label class="cursor-pointer"><input type="checkbox" class="repeat-weekday-cb peer sr-only" value="6" /><div class="py-1 rounded-lg text-xs font-semibold bg-white border border-studio-border peer-checked:bg-studio-primary peer-checked:text-white">六</div></label>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-semibold text-studio-muted whitespace-nowrap">連續週數：</span>
+              <select id="inputRepeatWeeks" class="flex-1 px-3 py-1.5 text-xs bg-white border border-studio-border rounded-xl">
+                <option value="2">連續 2 週</option>
+                <option value="4" selected>連續 4 週</option>
+                <option value="8">連續 8 週</option>
+                <option value="12">連續 12 週</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 金額與抽成計算 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">課程總金額 ($)</label>
+            <input type="number" id="inputTotalAmount" min="0" step="50" value="1500" class="w-full px-3 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">場租/抽成扣款 ($)</label>
+            <input type="number" id="inputDeductionAmount" min="0" step="50" value="0" class="w-full px-3 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">教練實拿 ($)</label>
+            <input type="number" id="inputNetAmount" min="0" step="50" value="1500" class="w-full px-3 py-2 text-sm font-bold text-studio-accent bg-emerald-50/70 border border-emerald-200 rounded-xl focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-studio-muted mb-1">課程備註</label>
+          <input type="text" id="inputNote" placeholder="例如：下肢訓練、體驗課、第 3 堂..." class="w-full px-3.5 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-studio-primary" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-studio-border">
+          <div class="flex items-center gap-2">
+            <button type="button" id="deleteScheduleBtn" class="hidden px-3.5 py-2 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 cursor-pointer">
+              刪除
+            </button>
+            <button type="button" id="copyToMultiPasteBtn" class="hidden px-3.5 py-2 rounded-full text-xs font-semibold bg-studio-pillSoft text-studio-text hover:bg-studio-pillActive cursor-pointer">
+              <i class="fa-regular fa-copy mr-1"></i>複製並多選貼上
+            </button>
+          </div>
+          <button type="submit" class="ml-auto px-5 py-2 rounded-full text-xs font-bold bg-studio-primary hover:bg-studio-primaryHover text-white shadow-2xs transition cursor-pointer">
+            儲存排課
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 2：新增 / 編輯團課 -->
+  <!-- ========================================== -->
+  <div id="groupScheduleModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-studio-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-studio-border shadow-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-studio-border">
+        <h3 id="groupModalTitle" class="text-base font-bold text-indigo-950 flex items-center gap-2">
+          <i class="fa-solid fa-users text-indigo-600"></i>
+          <span>新增團課月結排課</span>
+        </h3>
+        <button type="button" id="closeGroupModalBtn" class="w-8 h-8 rounded-full flex items-center justify-center text-studio-muted hover:bg-studio-pillSoft cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="groupScheduleForm" class="space-y-3.5">
+        <input type="hidden" id="editGroupScheduleId" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold text-studio-muted mb-1">團課名稱 *</label>
+          <input type="text" id="inputGroupName" required placeholder="例如：核心燃脂團課、TRX 團體班" class="w-full px-3.5 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">上課地點</label>
+            <select id="inputGroupLocation" class="w-full px-3 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">狀態</label>
+            <select id="inputGroupStatus" class="w-full px-3 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none">
+              <option value="scheduled">已排課</option>
+              <option value="completed">已完成簽到</option>
+              <option value="cancelled">請假/取消</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">日期 *</label>
+            <input type="date" id="inputGroupDate" required class="w-full px-2.5 py-2 text-xs bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">開始時間</label>
+            <input type="time" id="inputGroupStartTime" value="19:00" required class="w-full px-2.5 py-2 text-xs bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">結束時間</label>
+            <input type="time" id="inputGroupEndTime" value="20:00" required class="w-full px-2.5 py-2 text-xs bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">出席人數</label>
+            <input type="number" id="inputGroupHeadcount" min="1" value="6" class="w-full px-3 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">每人單價 ($)</label>
+            <input type="number" id="inputGroupPerStudentFee" min="0" step="50" value="300" class="w-full px-3 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">教練實拿 ($)</label>
+            <input type="number" id="inputGroupNetAmount" min="0" step="50" value="1800" class="w-full px-3 py-2 text-sm font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-studio-muted mb-1">團課備註</label>
+          <input type="text" id="inputGroupNote" placeholder="選填備註..." class="w-full px-3.5 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-studio-border">
+          <button type="button" id="deleteGroupScheduleBtn" class="hidden px-3.5 py-2 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200 cursor-pointer">
+            刪除團課
+          </button>
+          <button type="submit" class="ml-auto px-5 py-2 rounded-full text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition cursor-pointer">
+            儲存團課
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 3：學員續課加購彈窗 -->
+  <!-- ========================================== -->
+  <div id="renewStudentModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-studio-card w-full max-w-md rounded-3xl border border-studio-border shadow-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-studio-border">
+        <h3 class="text-base font-bold text-studio-text flex items-center gap-2">
+          <i class="fa-solid fa-rotate-right text-studio-accent"></i>
+          <span>學員續課加購堂數</span>
+        </h3>
+        <button type="button" id="closeRenewModalBtn" class="w-8 h-8 rounded-full flex items-center justify-center text-studio-muted hover:bg-studio-pillSoft cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="renewStudentForm" class="space-y-3.5">
+        <input type="hidden" id="renewStuId" value="" />
+        <input type="hidden" id="renewStuNameHidden" value="" />
+
+        <div class="p-3 rounded-2xl bg-studio-pillSoft/60 border border-studio-border">
+          <div class="text-sm font-bold text-studio-text" id="renewStuTitle">學員姓名</div>
+          <div class="text-xs text-studio-muted mt-0.5" id="renewStuCurrentSummary">目前購課 0 堂 · 剩餘 0 堂</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">本次續課堂數 *</label>
+            <input type="number" id="renewAddClassesInput" min="1" value="10" required class="w-full px-3.5 py-2 text-sm font-bold bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">續課金額 ($)</label>
+            <input type="number" id="renewAddFeeInput" min="0" step="100" value="15000" class="w-full px-3.5 py-2 text-sm font-bold bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">續課日期</label>
+            <input type="date" id="renewDateInput" class="w-full px-3 py-2 text-xs bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-studio-muted mb-1">付款方式</label>
+            <select id="renewPaymentSelect" class="w-full px-3 py-2 text-xs bg-studio-pillSoft/55 border border-studio-border rounded-xl">
+              <option value="匯款">匯款</option>
+              <option value="現金">現金</option>
+              <option value="刷卡">刷卡</option>
+              <option value="LINE Pay">LINE Pay</option>
+              <option value="分期">分期</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-studio-border">
+          <button type="button" id="cancelRenewModalBtn" class="px-4 py-2 rounded-full text-xs font-semibold bg-studio-pillSoft text-studio-text cursor-pointer">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-bold bg-studio-accent text-white shadow-2xs cursor-pointer">確認續課加購</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 4：個別學員上課時間與完整圖表匯出 -->
+  <!-- ========================================== -->
+  <div id="studentReportModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-studio-card w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl border border-studio-border shadow-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-2.5 border-b border-studio-border">
+        <div>
+          <h3 id="reportModalStudentTitle" class="text-base sm:text-lg font-bold text-studio-text">學員專屬上課時間與進度圖表</h3>
+          <p id="reportModalSubtitle" class="text-xs text-studio-muted mt-0.5">完整上課紀錄與堂數統計</p>
+        </div>
+        <button type="button" id="closeStudentReportBtn" class="w-8 h-8 rounded-full flex items-center justify-center text-studio-muted hover:bg-studio-pillSoft cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="studentReportBody" class="space-y-4"></div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-studio-border">
+        <button type="button" id="exportStudentCsvBtn" class="px-4 py-2 rounded-full text-xs font-semibold bg-studio-pillSoft hover:bg-studio-pillActive text-studio-text transition cursor-pointer">
+          <i class="fa-solid fa-file-csv mr-1"></i>匯出 CSV 明細
+        </button>
+        <button type="button" id="exportStudentPngBtn" class="px-4 py-2 rounded-full text-xs font-bold bg-studio-primary hover:bg-studio-primaryHover text-white shadow-2xs transition cursor-pointer">
+          <i class="fa-regular fa-image mr-1"></i>匯出完整圖表圖片 (PNG)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 5：主題配色與工作室名稱設定 -->
+  <!-- ========================================== -->
+  <div id="themeSettingsModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-studio-card w-full max-w-sm rounded-3xl border border-studio-border shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-studio-border">
+        <h3 class="text-sm font-bold text-studio-text">工作室名稱與版面配色</h3>
+        <button type="button" id="closeThemeModalBtn" class="w-7 h-7 rounded-full flex items-center justify-center text-studio-muted hover:bg-studio-pillSoft cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-studio-muted mb-1">工作室主標題</label>
+          <input type="text" id="brandTitleInput" class="w-full px-3.5 py-2 text-xs bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-studio-muted mb-1">副標題標語</label>
+          <input type="text" id="brandSubtitleInput" class="w-full px-3.5 py-2 text-xs bg-studio-pillSoft/55 border border-studio-border rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-studio-muted mb-1.5">選擇界面色系</label>
+          <div id="uiThemeOptions" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-studio-border">
+        <button type="button" id="saveBrandAndThemeBtn" class="px-5 py-2 rounded-full text-xs font-bold bg-studio-primary text-white cursor-pointer">
+          套用設定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 彈窗 6：手機 / 平板跨裝置雲端同步設定 -->
+  <!-- ========================================== -->
+  <div id="cloudSyncModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-studio-card w-full max-w-md rounded-3xl border border-studio-border shadow-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-studio-border">
+        <h3 class="text-base font-bold text-studio-text flex items-center gap-2">
+          <i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i>
+          <span>手機 / 平板跨裝置雲端同步</span>
+        </h3>
+        <button type="button" id="closeCloudSyncModalBtn" class="w-8 h-8 rounded-full flex items-center justify-center text-studio-muted hover:bg-studio-pillSoft cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-studio-pillSoft/60 border border-studio-border text-xs space-y-1">
+        <div class="font-bold text-studio-text" id="cloudConnectionDetail">目前狀態：尚未綁定雲端同步空間</div>
+        <p class="text-[11px] text-studio-muted leading-relaxed">
+          在不同手機、平板或電腦輸入相同的「同步空間代號」，即可即時同步排課、學員、續課與 EST 出席表資料。
+        </p>
+      </div>
+
+      <form id="cloudSyncForm" class="space-y-3">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-studio-muted">您的專屬同步空間代號 *</label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="generateSyncCodeBtn" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">
+                隨機產生代號
+              </button>
+              <button type="button" id="copySyncCodeBtn" class="text-[11px] font-bold text-studio-primary hover:underline cursor-pointer">
+                複製代號
+              </button>
+            </div>
+          </div>
+          <input type="text" id="cloudSyncRoomInput" required placeholder="例如：gill-coach-2026-secret" class="w-full px-3.5 py-2 text-sm bg-studio-pillSoft/55 border border-studio-border rounded-xl focus:outline-none focus:border-emerald-600" />
+          <p class="text-[11px] text-studio-muted mt-1">建議使用較不易猜測的專屬代號（英數字或符號皆可，至少 4 字元）。</p>
+        </div>
+
+        <div class="p-2.5 rounded-2xl bg-studio-pillSoft/40 border border-studio-border flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-studio-muted">離線檔案備份 / 跨裝置轉移：</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="exportBackupJsonBtn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-studio-border text-studio-text hover:bg-studio-pillSoft cursor-pointer">
+              匯出備份檔
+            </button>
+            <button type="button" id="importBackupJsonBtn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-studio-border text-studio-text hover:bg-studio-pillSoft cursor-pointer">
+              匯入備份檔
+            </button>
+            <input type="file" id="importBackupFileInput" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-studio-border">
+          <button type="button" id="disconnectCloudSyncBtn" class="px-3.5 py-2 rounded-full text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 cursor-pointer">
+            停用同步
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="manualPullCloudBtn" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-studio-pillSoft hover:bg-studio-pillActive text-studio-text cursor-pointer">
+              立即拉取雲端
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs cursor-pointer">
+              連線並同步
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toastNotification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-stone-900/90 text-white text-xs font-semibold shadow-lg transition"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const STORAGE_KEYS = {
+      LOCATIONS: 'coach_studio_locations_v2',
+      STUDENTS: 'coach_studio_students_v2',
+      SCHEDULES: 'coach_studio_schedules_v2',
+      EST_TIERS: 'coach_studio_est_tiers_v2',
+      SETTINGS: 'coach_studio_settings_v2',
+      SYNC_ROOM: 'coach_studio_sync_room_v1'
+    };
+
+    const envAppId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'coach-studio-default';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeCloud = null;
+    let isApplyingRemoteSnapshot = false;
+    let pushDebounceTimer = null;
+
+    async function initFirebaseIfAvailable() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) return false;
+        const firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        if (!firebaseConfig || !firebaseConfig.apiKey) return false;
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        return Boolean(currentUser);
+      } catch (err) {
+        console.warn('雲端同步初始化略過，改以本機快取運作：', err);
+        return false;
+      }
+    }
+
+    function getSyncDocRef(roomCode) {
+      if (!db || !currentUser || !roomCode) return null;
+      const safeRoom = encodeURIComponent(roomCode.trim());
+      return doc(db, 'artifacts', envAppId, 'public', 'data', `coach_studio_sync_${safeRoom}`, 'workspace');
+    }
+
+    window.coachCloudBridge = {
+      roomCode: localStorage.getItem(STORAGE_KEYS.SYNC_ROOM) || '',
+      connected: false,
+
+      async connectRoom(roomCode) {
+        const cleanRoom = (roomCode || '').trim();
+        if (cleanRoom.length < 4) {
+          window.showToast('請輸入至少 4 個字元的同步空間代號');
+          return;
+        }
+        this.roomCode = cleanRoom;
+        localStorage.setItem(STORAGE_KEYS.SYNC_ROOM, cleanRoom);
+        window.updateCloudSyncBadge('syncing', `同步中 (${cleanRoom})`);
+
+        const ready = await initFirebaseIfAvailable();
+        if (!ready) {
+          this.connected = false;
+          window.updateCloudSyncBadge('local', '本機模式');
+          window.showToast('已儲存空間代號（目前環境未掛載雲端資料庫，已存至本機）');
+          return;
+        }
+
+        if (unsubscribeCloud) {
+          unsubscribeCloud();
+          unsubscribeCloud = null;
+        }
+
+        const docRef = getSyncDocRef(cleanRoom);
+        if (!docRef) return;
+
+        try {
+          const snap = await getDoc(docRef);
+          if (snap.exists() && snap.data() && snap.data().payload) {
+            window.applyCloudWorkspacePayload(snap.data().payload);
+            this.connected = true;
+            window.updateCloudSyncBadge('connected', `已同步 · ${cleanRoom}`);
+            window.showToast('已從雲端載入最新跨裝置資料');
+          } else {
+            await this.pushNow(true);
+            this.connected = true;
+            window.updateCloudSyncBadge('connected', `已同步 · ${cleanRoom}`);
+            window.showToast('已建立雲端同步空間並上傳目前資料');
+          }
+
+          unsubscribeCloud = onSnapshot(docRef, (snapshot) => {
+            if (!snapshot.exists() || !snapshot.data() || !snapshot.data().payload) return;
+            const remote = snapshot.data().payload;
+            if (remote._deviceId && remote._deviceId === window.getDeviceSessionId()) return;
+            isApplyingRemoteSnapshot = true;
+            window.applyCloudWorkspacePayload(remote);
+            isApplyingRemoteSnapshot = false;
+            window.updateCloudSyncBadge('connected', `已同步 · ${cleanRoom}`);
+          }, (err) => {
+            console.error('雲端監聽發生錯誤：', err);
+            window.updateCloudSyncBadge('error', '同步異常');
+          });
+        } catch (e) {
+          console.error('連線雲端失敗：', e);
+          this.connected = false;
+          window.updateCloudSyncBadge('error', '連線失敗');
+          window.showToast('雲端連線失敗，已保留本機資料');
+        }
+      },
+
+      schedulePush() {
+        if (isApplyingRemoteSnapshot || !this.roomCode || !db || !currentUser) return;
+        window.updateCloudSyncBadge('syncing', '儲存同步中...');
+        clearTimeout(pushDebounceTimer);
+        pushDebounceTimer = setTimeout(() => {
+          this.pushNow(false);
+        }, 400);
+      },
+
+      async pushNow(showFeedback = false) {
+        if (!this.roomCode) {
+          window.showToast('請先設定同步空間代號');
+          return;
+        }
+        const ready = db && currentUser ? true : await initFirebaseIfAvailable();
+        if (!ready) {
+          if (showFeedback) window.showToast('目前為本機儲存模式');
+          return;
+        }
+        const docRef = getSyncDocRef(this.roomCode);
+        if (!docRef) return;
+        try {
+          const payload = window.buildCloudWorkspacePayload();
+          await setDoc(docRef, { payload, updatedAt: Date.now() }, { merge: true });
+          this.connected = true;
+          window.updateCloudSyncBadge('connected', `已同步 · ${this.roomCode}`);
+          if (showFeedback) window.showToast('已將最新資料同步至雲端');
+        } catch (err) {
+          console.error('推送雲端失敗：', err);
+          window.updateCloudSyncBadge('error', '同步失敗');
+        }
+      },
+
+      disconnect() {
+        if (unsubscribeCloud) {
+          unsubscribeCloud();
+          unsubscribeCloud = null;
+        }
+        this.roomCode = '';
+        this.connected = false;
+        localStorage.removeItem(STORAGE_KEYS.SYNC_ROOM);
+        window.updateCloudSyncBadge('disconnected', '未同步');
+        window.showToast('已停用雲端同步，改為純本機儲存');
+      }
+    };
+
+    if (window.coachCloudBridge.roomCode) {
+      window.coachCloudBridge.connectRoom(window.coachCloudBridge.roomCode);
+    }
+  </script>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        LOCATIONS: 'coach_studio_locations_v2',
+        STUDENTS: 'coach_studio_students_v2',
+        SCHEDULES: 'coach_studio_schedules_v2',
+        EST_TIERS: 'coach_studio_est_tiers_v2',
+        SETTINGS: 'coach_studio_settings_v2',
+        DEVICE_ID: 'coach_studio_device_id_v1'
+      };
+
+      const COLOR_PALETTE = [
+        { id: 'sageGreen',   name: '森系綠', hex: '#2D9C6F', dotClass: 'bg-[#2D9C6F]', badgeClass: 'bg-emerald-50 text-emerald-950 border-emerald-200' },
+        { id: 'amberOrange', name: '琥珀橘', hex: '#D97706', dotClass: 'bg-[#D97706]', badgeClass: 'bg-amber-50 text-amber-950 border-amber-200' },
+        { id: 'skyBlue',     name: '晴空藍', hex: '#0284C7', dotClass: 'bg-[#0284C7]', badgeClass: 'bg-sky-50 text-sky-950 border-sky-200' },
+        { id: 'coralOrange', name: '暖陽橙', hex: '#EA580C', dotClass: 'bg-[#EA580C]', badgeClass: 'bg-orange-50 text-orange-950 border-orange-200' },
+        { id: 'violetPurple',name: '薰衣紫', hex: '#9333EA', dotClass: 'bg-[#9333EA]', badgeClass: 'bg-purple-50 text-purple-950 border-purple-200' },
+        { id: 'rosePink',    name: '莓果粉', hex: '#E11D48', dotClass: 'bg-[#E11D48]', badgeClass: 'bg-rose-50 text-rose-950 border-rose-200' },
+        { id: 'tealCyan',    name: '湖水青', hex: '#0D9488', dotClass: 'bg-[#0D9488]', badgeClass: 'bg-teal-50 text-teal-950 border-teal-200' },
+        { id: 'indigoBlue',  name: '靛青藍', hex: '#4F46E5', dotClass: 'bg-[#4F46E5]', badgeClass: 'bg-indigo-50 text-indigo-950 border-indigo-200' },
+        { id: 'oliveGreen',  name: '橄欖綠', hex: '#65A30D', dotClass: 'bg-[#65A30D]', badgeClass: 'bg-lime-50 text-lime-950 border-lime-200' },
+        { id: 'mustardGold', name: '芥末黃', hex: '#CA8A04', dotClass: 'bg-[#CA8A04]', badgeClass: 'bg-yellow-50 text-yellow-950 border-yellow-200' },
+        { id: 'orchidPink',  name: '蘭花粉', hex: '#C026D3', dotClass: 'bg-[#C026D3]', badgeClass: 'bg-fuchsia-50 text-fuchsia-950 border-fuchsia-200' },
+        { id: 'oatmealBrown',name: '大地棕', hex: '#6E5D4F', dotClass: 'bg-[#6E5D4F]', badgeClass: 'bg-stone-100 text-stone-900 border-stone-300' }
+      ];
+
+      const UI_THEMES = [
+        { id: 'warm_sand', name: '燕麥暖沙', bg: '#F5F2EC', card: '#FFFFFF', pillActive: '#E6DFD3', pillSoft: '#EFECE6', text: '#2C2926', muted: '#827B72', border: '#E8E2D7', primary: '#6E5D4F', primaryHover: '#584A3E', accent: '#4E7A63' },
+        { id: 'sage_mist', name: '鼠尾草綠', bg: '#EFF4F0', card: '#FFFFFF', pillActive: '#DCE8DF', pillSoft: '#E7EFE9', text: '#1E2D24', muted: '#647A6C', border: '#D6E3D9', primary: '#3D6B52', primaryHover: '#2E523E', accent: '#2D8A61' },
+        { id: 'nordic_slate', name: '北歐霧灰', bg: '#F1F4F8', card: '#FFFFFF', pillActive: '#DCE3EC', pillSoft: '#E8EDF3', text: '#1E293B', muted: '#64748B', border: '#DCE3EC', primary: '#334155', primaryHover: '#1E293B', accent: '#0284C7' },
+        { id: 'rose_clay', name: '奶茶陶粉', bg: '#F7F1F0', card: '#FFFFFF', pillActive: '#EADBD8', pillSoft: '#F2E7E5', text: '#332625', muted: '#8A7370', border: '#E8D9D6', primary: '#8C5A54', primaryHover: '#704540', accent: '#4E7A63' }
+      ];
+
+      const DEFAULT_LOCATIONS = [
+        { id: 'loc_est', name: 'EST 吃睡練', colorId: 'sageGreen', isEst: true },
+        { id: 'loc_north_cy', name: '北區成宇', colorId: 'amberOrange', isEst: false },
+        { id: 'loc_east_cy', name: '東區成宇', colorId: 'skyBlue', isEst: false },
+        { id: 'loc_xinhua', name: '新化', colorId: 'violetPurple', isEst: false },
+        { id: 'loc_dashe', name: '大社', colorId: 'rosePink', isEst: false },
+        { id: 'loc_jili', name: '肌勵場租', colorId: 'mustardGold', isEst: false },
+        { id: 'loc_guifu', name: '貴婦', colorId: 'indigoBlue', isEst: false },
+        { id: 'loc_annan', name: '安南', colorId: 'oatmealBrown', isEst: false }
+      ];
+
+      const DEFAULT_EST_TIERS = [
+        { min: 1, max: 30, rate: 100 },
+        { min: 31, max: 60, rate: 200 },
+        { min: 61, max: 90, rate: 300 },
+        { min: 91, max: 999, rate: 400 }
+      ];
+
+      const now = new Date();
+      let state = {
+        currentYear: now.getFullYear(),
+        currentMonth: now.getMonth(),
+        activeTab: 'calendar',
+        calendarViewMode: 'month',
+        weekAnchorDate: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+        estSheetHalf: 'first',
+        estSheetCoachName: 'Gill',
+        estSheetIncludeCancelled: false,
+        filterStudent: '',
+        filterLocation: 'ALL',
+        filterStatus: 'ALL',
+        locations: [],
+        students: [],
+        schedules: [],
+        estTiers: [],
+        estCalcMode: 'progressive_tier',
+        selectedQuickColor: 'sageGreen',
+        uiThemeId: 'warm_sand',
+        brandTitle: 'COACH STUDIO',
+        brandSubtitle: 'SCHEDULE & COMMISSION LAB',
+        multiPasteSource: null,
+        multiPasteDates: [],
+        openPaletteLocId: null,
+        currentReportStudentName: ''
+      };
+
+      let endTimeManuallyEdited = false;
+
+      window.getDeviceSessionId = function () {
+        let devId = localStorage.getItem(STORAGE_KEYS.DEVICE_ID);
+        if (!devId) {
+          devId = `dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          localStorage.setItem(STORAGE_KEYS.DEVICE_ID, devId);
+        }
+        return devId;
+      };
+
+      window.showToast = function (msg) {
+        const el = document.getElementById('toastNotification');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+      };
+
+      window.updateCloudSyncBadge = function (status, label) {
+        const btn = document.getElementById('openCloudSyncModalBtn');
+        const labelEl = document.getElementById('cloudSyncStatusLabel');
+        const detailEl = document.getElementById('cloudConnectionDetail');
+        if (labelEl) labelEl.textContent = label || '未同步';
+        if (btn) {
+          btn.className = status === 'connected'
+            ? 'inline-flex items-center gap-1 bg-emerald-600 text-white border border-emerald-600 rounded-full px-2.5 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap'
+            : (status === 'syncing'
+              ? 'inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full px-2.5 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap'
+              : 'inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full px-2.5 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap');
+        }
+        if (detailEl) {
+          detailEl.textContent = `目前狀態：${label || '尚未綁定雲端同步空間'}`;
+        }
+      };
+
+      window.buildCloudWorkspacePayload = function () {
+        return {
+          _deviceId: window.getDeviceSessionId(),
+          locations: state.locations,
+          students: state.students,
+          schedules: state.schedules,
+          estTiers: state.estTiers,
+          settings: {
+            estCalcMode: state.estCalcMode,
+            uiThemeId: state.uiThemeId,
+            brandTitle: state.brandTitle,
+            brandSubtitle: state.brandSubtitle,
+            estSheetCoachName: state.estSheetCoachName
+          }
+        };
+      };
+
+      window.applyCloudWorkspacePayload = function (payload) {
+        if (!payload || typeof payload !== 'object') return;
+        if (Array.isArray(payload.locations) && payload.locations.length > 0) {
+          state.locations = payload.locations;
+          localStorage.setItem(STORAGE_KEYS.LOCATIONS, JSON.stringify(state.locations));
+        }
+        if (Array.isArray(payload.students)) {
+          state.students = payload.students;
+          localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(state.students));
+        }
+        if (Array.isArray(payload.schedules)) {
+          state.schedules = payload.schedules;
+          localStorage.setItem(STORAGE_KEYS.SCHEDULES, JSON.stringify(state.schedules));
+        }
+        if (Array.isArray(payload.estTiers) && payload.estTiers.length > 0) {
+          state.estTiers = payload.estTiers;
+          localStorage.setItem(STORAGE_KEYS.EST_TIERS, JSON.stringify(state.estTiers));
+        }
+        if (payload.settings && typeof payload.settings === 'object') {
+          if (payload.settings.estCalcMode) state.estCalcMode = payload.settings.estCalcMode;
+          if (payload.settings.uiThemeId) {
+            state.uiThemeId = payload.settings.uiThemeId;
+            applyUiTheme(state.uiThemeId);
+          }
+          if (payload.settings.brandTitle) {
+            state.brandTitle = payload.settings.brandTitle;
+            setTxt('brandTitleDisplay', state.brandTitle);
+          }
+          if (payload.settings.brandSubtitle) {
+            state.brandSubtitle = payload.settings.brandSubtitle;
+            setTxt('brandSubtitleDisplay', state.brandSubtitle);
+          }
+          if (payload.settings.estSheetCoachName) {
+            state.estSheetCoachName = payload.settings.estSheetCoachName;
+            const ci = document.getElementById('estSheetCoachNameInput');
+            if (ci) ci.value = state.estSheetCoachName;
+          }
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(payload.settings));
+        }
+        renderAll();
+      };
+
+      function triggerCloudAutoSync() {
+        if (window.coachCloudBridge && window.coachCloudBridge.roomCode) {
+          window.coachCloudBridge.schedulePush();
+        }
+      }
+
+      function generateId(prefix = 'id') {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function formatCurrency(num) {
+        return Math.round(Number(num) || 0).toLocaleString('zh-TW');
+      }
+
+      function setTxt(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      }
+
+      function addDaysToDateStr(dateStr, days) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + days);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function addOneHourToTime(timeStr) {
+        if (!timeStr || !timeStr.includes(':')) return '11:00';
+        const [h, m] = timeStr.split(':').map(Number);
+        const nextH = (h + 1) % 24;
+        return `${String(nextH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function loadAllData() {
+        try {
+          const savedLocs = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCATIONS));
+          state.locations = Array.isArray(savedLocs) && savedLocs.length > 0 ? savedLocs : JSON.parse(JSON.stringify(DEFAULT_LOCATIONS));
+        } catch {
+          state.locations = JSON.parse(JSON.stringify(DEFAULT_LOCATIONS));
+        }
+
+        try {
+          const savedStudents = JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS));
+          state.students = Array.isArray(savedStudents) ? savedStudents : [];
+        } catch {
+          state.students = [];
+        }
+
+        try {
+          const savedSchedules = JSON.parse(localStorage.getItem(STORAGE_KEYS.SCHEDULES));
+          state.schedules = Array.isArray(savedSchedules) ? savedSchedules : [];
+        } catch {
+          state.schedules = [];
+        }
+
+        try {
+          const savedTiers = JSON.parse(localStorage.getItem(STORAGE_KEYS.EST_TIERS));
+          state.estTiers = Array.isArray(savedTiers) && savedTiers.length > 0 ? savedTiers : JSON.parse(JSON.stringify(DEFAULT_EST_TIERS));
+        } catch {
+          state.estTiers = JSON.parse(JSON.stringify(DEFAULT_EST_TIERS));
+        }
+
+        try {
+          const settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)) || {};
+          if (settings.estCalcMode) state.estCalcMode = settings.estCalcMode;
+          if (settings.uiThemeId) state.uiThemeId = settings.uiThemeId;
+          if (settings.brandTitle) state.brandTitle = settings.brandTitle;
+          if (settings.brandSubtitle) state.brandSubtitle = settings.brandSubtitle;
+          if (settings.estSheetCoachName) state.estSheetCoachName = settings.estSheetCoachName;
+        } catch {}
+
+        applyUiTheme(state.uiThemeId);
+        setTxt('brandTitleDisplay', state.brandTitle);
+        setTxt('brandSubtitleDisplay', state.brandSubtitle);
+        const coachInput = document.getElementById('estSheetCoachNameInput');
+        if (coachInput) coachInput.value = state.estSheetCoachName;
+      }
+
+      function saveLocations() { localStorage.setItem(STORAGE_KEYS.LOCATIONS, JSON.stringify(state.locations)); triggerCloudAutoSync(); }
+      function saveStudents() { localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(state.students)); triggerCloudAutoSync(); }
+      function saveSchedules() { localStorage.setItem(STORAGE_KEYS.SCHEDULES, JSON.stringify(state.schedules)); triggerCloudAutoSync(); }
+      function saveEstTiers() { localStorage.setItem(STORAGE_KEYS.EST_TIERS, JSON.stringify(state.estTiers)); triggerCloudAutoSync(); }
+      function saveSettings() {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({
+          estCalcMode: state.estCalcMode,
+          uiThemeId: state.uiThemeId,
+          brandTitle: state.brandTitle,
+          brandSubtitle: state.brandSubtitle,
+          estSheetCoachName: state.estSheetCoachName
+        }));
+        triggerCloudAutoSync();
+      }
+
+      function applyUiTheme(themeId) {
+        const theme = UI_THEMES.find(t => t.id === themeId) || UI_THEMES[0];
+        const root = document.documentElement;
+        root.style.setProperty('--theme-bg', theme.bg);
+        root.style.setProperty('--theme-card', theme.card);
+        root.style.setProperty('--theme-pill-active', theme.pillActive);
+        root.style.setProperty('--theme-pill-soft', theme.pillSoft);
+        root.style.setProperty('--theme-text', theme.text);
+        root.style.setProperty('--theme-muted', theme.muted);
+        root.style.setProperty('--theme-border', theme.border);
+        root.style.setProperty('--theme-primary', theme.primary);
+        root.style.setProperty('--theme-primary-hover', theme.primaryHover);
+        root.style.setProperty('--theme-accent', theme.accent);
+      }
+
+      function getLocationObj(locId) {
+        return state.locations.find(l => l.id === locId) || state.locations[0] || { id: 'loc_default', name: '未指定地點', colorId: 'oatmealBrown', isEst: false };
+      }
+
+      function isEstLocation(locId) {
+        const loc = getLocationObj(locId);
+        return Boolean(loc.isEst) || loc.id === 'loc_est' || (loc.name || '').includes('EST');
+      }
+
+      function getColorObj(colorId) {
+        if (colorId && colorId.startsWith('#')) {
+          return { id: colorId, name: '自訂色', hex: colorId, isCustom: true };
+        }
+        return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
+      }
+
+      function getColorVisualAttrs(colorObj) {
+        if (colorObj.isCustom) {
+          return {
+            dotClass: '',
+            dotStyle: `background-color: ${colorObj.hex};`,
+            badgeClass: '',
+            badgeStyle: `background-color: ${colorObj.hex}18; color: ${colorObj.hex}; border-color: ${colorObj.hex}55;`,
+            barColor: colorObj.hex
+          };
+        }
+        return {
+          dotClass: colorObj.dotClass,
+          dotStyle: '',
+          badgeClass: colorObj.badgeClass,
+          badgeStyle: '',
+          barColor: colorObj.hex
+        };
+      }
+
+      // ==========================================
+      // EST 階梯自動計費引擎
+      // ==========================================
+      function getRateForEstCount(count) {
+        const tiers = [...state.estTiers].sort((a, b) => a.min - b.min);
+        for (const t of tiers) {
+          if (count >= t.min && count <= t.max) return Number(t.rate) || 0;
+        }
+        return tiers.length > 0 ? Number(tiers[tiers.length - 1].rate) || 0 : 100;
+      }
+
+      function recalculateEstCommissionsForMonth(year, month) {
+        const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+        const estRegular1v1 = state.schedules
+          .filter(s => s.scheduleCategory !== 'group' && isEstLocation(s.locationId) && s.status !== 'cancelled' && (s.estCourseType || '1v1') === '1v1' && (s.date || '').startsWith(prefix))
+          .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+
+        const totalValid1v1 = estRegular1v1.length;
+        const topRate = getRateForEstCount(Math.max(1, totalValid1v1));
+
+        estRegular1v1.forEach((rec, idx) => {
+          const seq = idx + 1;
+          const rate = state.estCalcMode === 'retroactive_tier' ? topRate : getRateForEstCount(seq);
+          rec.netAmount = rate;
+          rec.estSeqNumber = seq;
+        });
+
+        // 體驗 1v1 / 一般 1v2 / 體驗 1v2 固定抽成
+        state.schedules.forEach(rec => {
+          if (rec.scheduleCategory !== 'group' && isEstLocation(rec.locationId) && (rec.date || '').startsWith(prefix)) {
+            const type = rec.estCourseType || '1v1';
+            if (type === 'trial_1v1') rec.netAmount = 400;
+            else if (type === '1v2') rec.netAmount = 600;
+            else if (type === 'trial_1v2') rec.netAmount = 700;
+          }
+        });
+      }
+
+      function getCurrentMonthPrefix() {
+        return `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}`;
+      }
+
+      function getMonthSchedules() {
+        const prefix = getCurrentMonthPrefix();
+        return state.schedules
+          .filter(s => s.date && s.date.startsWith(prefix))
+          .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+      }
+
+      function getFilteredMonthSchedules() {
+        return getMonthSchedules().filter(s => {
+          if (state.filterLocation !== 'ALL' && s.locationId !== state.filterLocation) return false;
+          if (state.filterStatus !== 'ALL' && s.status !== state.filterStatus) return false;
+          if (state.filterStudent) {
+            const q = state.filterStudent.toLowerCase();
+            const matchName = (s.studentName || '').toLowerCase().includes(q);
+            const matchNote = (s.note || '').toLowerCase().includes(q);
+            if (!matchName && !matchNote) return false;
+          }
+          return true;
+        });
+      }
+
+      // ==========================================
+      // 渲染：地點篩選膠囊 & 下拉選單
+      // ==========================================
+      function renderLocationDropdownsAndLegend() {
+        const pillContainer = document.getElementById('locationFilterPills');
+        if (pillContainer) {
+          const allActive = state.filterLocation === 'ALL';
+          let html = `
+            <button type="button" onclick="window.setLocationFilter('ALL')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+              allActive ? 'bg-studio-primary text-white shadow-2xs' : 'bg-studio-pillSoft text-studio-text hover:bg-studio-pillActive'
+            }">
+              全部地點
+            </button>
+          `;
+          html += state.locations.map(loc => {
+            const color = getColorObj(loc.colorId);
+            const vis = getColorVisualAttrs(color);
+            const isActive = state.filterLocation === loc.id;
+            return `
+              <button type="button" onclick="window.setLocationFilter('${loc.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                isActive ? 'bg-studio-primary text-white border-studio-primary shadow-2xs' : 'bg-studio-pillSoft/70 text-studio-text border-studio-border hover:bg-studio-pillActive'
+              }">
+                <span class="w-2 h-2 rounded-full ${isActive ? 'bg-white' : vis.dotClass}" style="${isActive ? '' : vis.dotStyle}"></span>
+                <span>${loc.name}</span>
+              </button>
+            `;
+          }).join('');
+          pillContainer.innerHTML = html;
+        }
+
+        const selectIds = ['inputLocation', 'inputGroupLocation', 'stuDefaultLocationSelect'];
+        selectIds.forEach(selId => {
+          const sel = document.getElementById(selId);
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = state.locations.map(loc => `<option value="${loc.id}">${loc.name}</option>`).join('');
+          if (prev && state.locations.some(l => l.id === prev)) sel.value = prev;
+        });
+      }
+
+      window.setLocationFilter = function (locId) {
+        state.filterLocation = locId;
+        renderAll();
+      };
+
+      // ==========================================
+      // 渲染：頂部三欄摘要 & 月結統計 (細分 EST 1v1/1v2 與各地點獨立堂數與總收入)
+      // ==========================================
+      function renderStatsOverview() {
+        recalculateEstCommissionsForMonth(state.currentYear, state.currentMonth);
+        setTxt('currentMonthDisplay', `${state.currentYear}年 ${state.currentMonth + 1}月`);
+
+        const allMonth = getMonthSchedules();
+        const validRecords = allMonth.filter(s => s.status !== 'cancelled');
+        const completedRecords = validRecords.filter(s => s.status === 'completed');
+        const scheduledRecords = validRecords.filter(s => s.status === 'scheduled');
+
+        const totalNet = validRecords.reduce((sum, r) => sum + (Number(r.netAmount) || 0), 0);
+        const completedNet = completedRecords.reduce((sum, r) => sum + (Number(r.netAmount) || 0), 0);
+        const totalRevenue = validRecords.reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
+
+        const est1v1Count = validRecords.filter(r => r.scheduleCategory !== 'group' && isEstLocation(r.locationId) && (r.estCourseType || '1v1') === '1v1').length;
+        const currentEstRate = getRateForEstCount(Math.max(1, est1v1Count));
+
+        setTxt('summaryTotalClasses', validRecords.length);
+        setTxt('summaryCompletedClasses', completedRecords.length);
+        setTxt('summaryScheduledClasses', scheduledRecords.length);
+        setTxt('summaryNetIncome', formatCurrency(totalNet));
+        setTxt('summaryCompletedIncome', formatCurrency(completedNet));
+        setTxt('summaryEstCount', est1v1Count);
+        setTxt('summaryEstCurrentRate', formatCurrency(currentEstRate));
+
+        // 私人課 vs 團課
+        const privateRecords = validRecords.filter(r => r.scheduleCategory !== 'group');
+        const groupRecords = validRecords.filter(r => r.scheduleCategory === 'group');
+        const privateIncome = privateRecords.reduce((s, r) => s + (Number(r.netAmount) || 0), 0);
+        const groupIncome = groupRecords.reduce((s, r) => s + (Number(r.netAmount) || 0), 0);
+        const groupHeadcount = groupRecords.reduce((s, r) => s + (Number(r.groupHeadcount) || 0), 0);
+
+        setTxt('statPrivateClasses', privateRecords.length);
+        setTxt('statPrivateIncome', formatCurrency(privateIncome));
+        setTxt('statGroupClasses', groupRecords.length);
+        setTxt('statGroupHeadcount', groupHeadcount);
+        setTxt('statGroupIncome', formatCurrency(groupIncome));
+        setTxt('groupStatsCountBadge', `${groupRecords.length} 堂團課`);
+
+        // EST 吃睡練 1v1 / 1v2 堂數明細
+        const estValidRecords = validRecords.filter(r => r.scheduleCategory !== 'group' && isEstLocation(r.locationId));
+        const estTypes = [
+          { key: '1v1', label: '一般 1v1', sub: '計入階梯累計' },
+          { key: 'trial_1v1', label: '體驗 1v1', sub: '固定 $400/堂' },
+          { key: '1v2', label: '一般 1v2', sub: '固定 $600/堂' },
+          { key: 'trial_1v2', label: '體驗 1v2', sub: '固定 $700/堂' }
+        ];
+        const estTotalNet = estValidRecords.reduce((s, r) => s + (Number(r.netAmount) || 0), 0);
+        const estTotalRev = estValidRecords.reduce((s, r) => s + (Number(r.totalAmount) || 0), 0);
+        setTxt('statEstSummaryBadge', `合計 ${estValidRecords.length} 堂 · 實拿 NT$ ${formatCurrency(estTotalNet)} (總收 $${formatCurrency(estTotalRev)})`);
+
+        const estGrid = document.getElementById('statEstBreakdownGrid');
+        if (estGrid) {
+          estGrid.innerHTML = estTypes.map(t => {
+            const matched = estValidRecords.filter(r => (r.estCourseType || '1v1') === t.key);
+            const cnt = matched.length;
+            const netSum = matched.reduce((s, r) => s + (Number(r.netAmount) || 0), 0);
+            const revSum = matched.reduce((s, r) => s + (Number(r.totalAmount) || 0), 0);
+            return `
+              <div class="p-3 rounded-2xl bg-white/95 border border-emerald-200 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-emerald-950">${t.label}</span>
+                  <span class="text-[10px] text-emerald-700">${t.sub}</span>
+                </div>
+                <div class="mt-1.5 flex items-baseline gap-1">
+                  <span class="text-xl font-bold text-emerald-800">${cnt}</span>
+                  <span class="text-xs text-emerald-700">堂</span>
+                </div>
+                <div class="mt-1 text-[11px] text-stone-600">
+                  實拿 <strong class="text-emerald-800">$${formatCurrency(netSum)}</strong> · 總收 $${formatCurrency(revSum)}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 各地點獨立堂數與當月總金額收入 (涵蓋所有新增地點)
+        const locStatsContainer = document.getElementById('locationStatsList');
+        if (locStatsContainer) {
+          const byLoc = {};
+          state.locations.forEach(loc => {
+            byLoc[loc.id] = { id: loc.id, name: loc.name, colorId: loc.colorId, count: 0, net: 0, revenue: 0 };
+          });
+
+          validRecords.forEach(r => {
+            if (!byLoc[r.locationId]) {
+              const fallbackLoc = getLocationObj(r.locationId);
+              byLoc[r.locationId] = { id: r.locationId, name: fallbackLoc.name, colorId: fallbackLoc.colorId, count: 0, net: 0, revenue: 0 };
+            }
+            byLoc[r.locationId].count += 1;
+            byLoc[r.locationId].net += Number(r.netAmount) || 0;
+            byLoc[r.locationId].revenue += Number(r.totalAmount) || 0;
+          });
+
+          const sortedLocEntries = Object.values(byLoc).sort((a, b) => b.revenue - a.revenue || b.count - a.count);
+          locStatsContainer.innerHTML = sortedLocEntries.map(data => {
+            const color = getColorObj(data.colorId);
+            const vis = getColorVisualAttrs(color);
+            const pct = totalRevenue > 0 ? Math.round((data.revenue / totalRevenue) * 100) : 0;
+            return `
+              <div class="p-3 rounded-2xl bg-studio-card border border-studio-border space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2 font-bold text-studio-text">
+                    <span class="w-2.5 h-2.5 rounded-full ${vis.dotClass}" style="${vis.dotStyle}"></span>
+                    <span class="text-sm">${data.name}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-studio-pillSoft text-studio-text">${data.count} 堂</span>
+                  </div>
+                  <div class="flex items-center gap-3 text-right">
+                    <div>
+                      <span class="text-[10px] text-studio-muted block">當月總金額收入</span>
+                      <span class="font-bold text-studio-text text-sm">NT$ ${formatCurrency(data.revenue)}</span>
+                    </div>
+                    <div class="border-l border-studio-border pl-3">
+                      <span class="text-[10px] text-studio-muted block">教練實拿</span>
+                      <span class="font-bold text-studio-accent text-sm">NT$ ${formatCurrency(data.net)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="w-full h-2 bg-studio-pillSoft rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${vis.barColor};"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 團課明細
+        const groupListEl = document.getElementById('groupStatsDetailList');
+        if (groupListEl) {
+          if (groupRecords.length === 0) {
+            groupListEl.innerHTML = '<p class="text-xs text-studio-muted text-center py-4">本月尚無有效團課紀錄</p>';
+          } else {
+            groupListEl.innerHTML = groupRecords.map(g => `
+              <div onclick="window.editScheduleById('${g.id}')" class="py-2.5 flex items-center justify-between text-xs cursor-pointer hover:bg-studio-pillSoft/50 px-2 rounded-xl">
+                <div>
+                  <div class="font-bold text-studio-text">${g.studentName} <span class="text-indigo-600">(${g.groupHeadcount || 1}人)</span></div>
+                  <div class="text-[11px] text-studio-muted">${g.date} ${g.startTime}-${g.endTime} · ${getLocationObj(g.locationId).name}</div>
+                </div>
+                <div class="font-bold text-indigo-700">NT$ ${formatCurrency(g.netAmount)}</div>
+              </div>
+            `).join('');
+          }
+        }
+      }
+
+      // ==========================================
+      // 渲染：行事曆 (當月月曆 / 當週視圖 / 時間表) + 一鍵簽到/請假/取消
+      // ==========================================
+      function getWeekDatesArray(anchorDateStr) {
+        const [y, m, d] = anchorDateStr.split('-').map(Number);
+        const base = new Date(y, m - 1, d);
+        const dayOfWeek = base.getDay();
+        const sunday = new Date(y, m - 1, d - dayOfWeek);
+        const result = [];
+        for (let i = 0; i < 7; i++) {
+          const cur = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i);
+          result.push(`${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`);
+        }
+        return result;
+      }
+
+      function getFilteredSchedulesForDates(dateList) {
+        const dateSet = new Set(dateList);
+        return state.schedules
+          .filter(s => s.date && dateSet.has(s.date))
+          .filter(s => {
+            if (state.filterLocation !== 'ALL' && s.locationId !== state.filterLocation) return false;
+            if (state.filterStatus !== 'ALL' && s.status !== state.filterStatus) return false;
+            if (state.filterStudent) {
+              const q = state.filterStudent.toLowerCase();
+              const matchName = (s.studentName || '').toLowerCase().includes(q);
+              const matchNote = (s.note || '').toLowerCase().includes(q);
+              if (!matchName && !matchNote) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+      }
+
+      window.setScheduleStatusDirect = function (id, newStatus) {
+        const rec = state.schedules.find(s => s.id === id);
+        if (!rec) return;
+        rec.status = newStatus;
+        saveSchedules();
+        renderAll();
+        const labels = { scheduled: '已排課', completed: '已完成簽到', cancelled: '請假/取消' };
+        showToast(`「${rec.studentName}」已更新為：${labels[newStatus]}`);
+      };
+
+      function renderQuickStatusButtonsHtml(rec) {
+        const isCompleted = rec.status === 'completed';
+        const isCancelled = rec.status === 'cancelled';
+        return `
+          <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+            <button type="button" onclick="window.setScheduleStatusDirect('${rec.id}', '${isCompleted ? 'scheduled' : 'completed'}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+              isCompleted
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+            }" title="簽到完成">
+              <i class="fa-solid fa-check mr-0.5 text-[10px]"></i>${isCompleted ? '已簽到' : '簽到'}
+            </button>
+            <button type="button" onclick="window.setScheduleStatusDirect('${rec.id}', '${isCancelled ? 'scheduled' : 'cancelled'}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+              isCancelled
+                ? 'bg-stone-600 text-white border-stone-600 shadow-2xs'
+                : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-100'
+            }" title="請假或取消">
+              <i class="fa-solid fa-ban mr-0.5 text-[10px]"></i>${isCancelled ? '已取消' : '請假/取消'}
+            </button>
+          </div>
+        `;
+      }
+
+      function renderCalendarView() {
+        const mode = state.calendarViewMode || 'month';
+        const headingEl = document.getElementById('calendarViewHeading');
+        const weekControls = document.getElementById('weekNavControls');
+        const monthWrapper = document.getElementById('calendarMonthWrapper');
+        const weekWrapper = document.getElementById('calendarWeekWrapper');
+        const timelineWrapper = document.getElementById('calendarTimelineWrapper');
+
+        document.querySelectorAll('.cal-mode-btn').forEach(btn => {
+          const isCurrent = btn.dataset.calMode === mode;
+          btn.className = isCurrent
+            ? 'cal-mode-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-studio-card text-studio-text shadow-2xs cursor-pointer'
+            : 'cal-mode-btn px-3 py-1 rounded-full text-xs font-medium transition text-studio-muted hover:text-studio-text cursor-pointer';
+        });
+
+        if (monthWrapper) monthWrapper.classList.toggle('hidden', mode !== 'month');
+        if (weekWrapper) weekWrapper.classList.toggle('hidden', mode !== 'week');
+        if (timelineWrapper) timelineWrapper.classList.toggle('hidden', mode !== 'timeline');
+        if (weekControls) {
+          weekControls.classList.toggle('hidden', mode === 'month');
+          weekControls.classList.toggle('flex', mode !== 'month');
+        }
+
+        if (mode === 'week') {
+          if (headingEl) headingEl.textContent = '當週排課行事曆';
+          renderWeekView();
+          return;
+        }
+        if (mode === 'timeline') {
+          if (headingEl) headingEl.textContent = '當週每日時間表';
+          renderTimelineView();
+          return;
+        }
+
+        if (headingEl) headingEl.textContent = '本月排課行事曆';
+        const grid = document.getElementById('calendarGrid');
+        if (!grid) return;
+
+        const year = state.currentYear;
+        const month = state.currentMonth;
+        const firstDayWeekday = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        const filteredRecords = getFilteredMonthSchedules();
+        const byDate = {};
+        filteredRecords.forEach(r => {
+          if (!byDate[r.date]) byDate[r.date] = [];
+          byDate[r.date].push(r);
+        });
+
+        const todayObj = new Date();
+        const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+        const isMultiPasteActive = Boolean(state.multiPasteSource);
+
+        let html = '';
+        for (let i = 0; i < firstDayWeekday; i++) {
+          html += `<div class="min-h-[86px] sm:min-h-[112px] bg-studio-pillSoft/35 border-r border-b border-studio-border p-1.5"></div>`;
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const isToday = dateStr === todayStr;
+          const isSelectedForPaste = isMultiPasteActive && state.multiPasteDates.includes(dateStr);
+          const dayRecords = byDate[dateStr] || [];
+
+          const eventsHtml = dayRecords.map(rec => {
+            const loc = getLocationObj(rec.locationId);
+            const color = getColorObj(loc.colorId);
+            const vis = getColorVisualAttrs(color);
+            const isCancelled = rec.status === 'cancelled';
+            const isCompleted = rec.status === 'completed';
+            const isGroup = rec.scheduleCategory === 'group';
+            const statusDot = isCompleted
+              ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" title="已完成"></span>'
+              : (isCancelled
+                ? '<span class="w-1.5 h-1.5 rounded-full bg-stone-400 shrink-0" title="請假/取消"></span>'
+                : `<span class="w-1.5 h-1.5 rounded-full ${isGroup ? 'bg-indigo-600' : vis.dotClass} shrink-0" style="${isGroup ? '' : vis.dotStyle}"></span>`);
+
+            return `
+              <div onclick="${isMultiPasteActive ? '' : `event.stopPropagation(); window.editScheduleById('${rec.id}')`}" style="${(!isCancelled && !isGroup) ? vis.badgeStyle : ''}" class="px-1.5 py-1 rounded-lg border text-[10px] sm:text-[11px] leading-tight transition ${isMultiPasteActive ? 'pointer-events-none opacity-80' : 'cursor-pointer hover:opacity-85'} ${
+                isCancelled
+                  ? 'bg-stone-100 text-stone-400 border-stone-200 line-through'
+                  : (isGroup ? 'bg-indigo-50/90 text-indigo-950 border-indigo-200' : vis.badgeClass)
+              }" title="${rec.startTime} ${rec.studentName} (${loc.name})">
+                <div class="flex items-center justify-between gap-1 font-semibold">
+                  <span class="truncate">${rec.startTime}</span>
+                  <div class="flex items-center gap-1">
+                    ${!isMultiPasteActive ? `
+                      <button type="button" onclick="event.stopPropagation(); window.setScheduleStatusDirect('${rec.id}', '${isCompleted ? 'scheduled' : 'completed'}')" class="w-4 h-4 rounded flex items-center justify-center ${isCompleted ? 'bg-emerald-600 text-white' : 'bg-white/85 text-stone-500 hover:text-emerald-700'}" title="${isCompleted ? '已簽到（點擊恢復）' : '一鍵簽到'}">
+                        <i class="fa-solid fa-check text-[8px]"></i>
+                      </button>
+                    ` : ''}
+                    ${statusDot}
+                  </div>
+                </div>
+                <div class="font-bold break-words mt-0.5">${isGroup ? `<span class="text-indigo-700">[團課]</span> ` : ''}${rec.studentName}</div>
+              </div>
+            `;
+          }).join('');
+
+          const cellClickHandler = isMultiPasteActive
+            ? `window.toggleMultiPasteDate('${dateStr}')`
+            : `window.openAddScheduleOnDate('${dateStr}')`;
+
+          html += `
+            <div onclick="${cellClickHandler}" class="min-h-[86px] sm:min-h-[112px] border-r border-b border-studio-border p-1.5 sm:p-2 flex flex-col gap-1 transition cursor-pointer group ${
+              isSelectedForPaste ? 'bg-emerald-50/90 ring-2 ring-inset ring-studio-accent' : 'bg-studio-card hover:bg-studio-pillSoft/45'
+            }">
+              <div class="flex items-center justify-between">
+                <span class="w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center ${
+                  isSelectedForPaste
+                    ? 'bg-studio-accent text-white font-bold shadow-2xs'
+                    : (isToday ? 'bg-studio-primary text-white font-bold shadow-2xs' : 'text-studio-text group-hover:bg-studio-pillActive/70')
+                }">${isSelectedForPaste ? '<i class="fa-solid fa-check text-[10px]"></i>' : day}</span>
+                ${dayRecords.length > 0 ? `<span class="text-[10px] font-medium text-studio-muted hidden sm:inline">${dayRecords.length}堂</span>` : ''}
+              </div>
+              <div class="space-y-1 flex-1">${eventsHtml}</div>
+            </div>
+          `;
+        }
+
+        const totalCells = firstDayWeekday + daysInMonth;
+        const remainder = totalCells % 7;
+        if (remainder !== 0) {
+          for (let i = 0; i < 7 - remainder; i++) {
+            html += `<div class="min-h-[86px] sm:min-h-[112px] bg-studio-pillSoft/35 border-r border-b border-studio-border p-1.5"></div>`;
+          }
+        }
+        grid.innerHTML = html;
+      }
+
+      function renderWeekView() {
+        const wrapper = document.getElementById('calendarWeekWrapper');
+        const rangeLabel = document.getElementById('weekRangeLabel');
+        if (!wrapper) return;
+
+        const weekDates = getWeekDatesArray(state.weekAnchorDate);
+        if (rangeLabel) rangeLabel.textContent = `${weekDates[0].slice(5).replace('-', '/')} - ${weekDates[6].slice(5).replace('-', '/')}`;
+
+        const weekRecords = getFilteredSchedulesForDates(weekDates);
+        const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+        const todayObj = new Date();
+        const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+
+        wrapper.innerHTML = weekDates.map((dateStr, idx) => {
+          const dayRecs = weekRecords.filter(r => r.date === dateStr);
+          const isToday = dateStr === todayStr;
+
+          const cardsHtml = dayRecs.length === 0
+            ? `<div class="text-xs text-studio-muted py-1">無排課（點擊右側「+ 排課」快速新增）</div>`
+            : dayRecs.map(rec => {
+              const loc = getLocationObj(rec.locationId);
+              const color = getColorObj(loc.colorId);
+              const vis = getColorVisualAttrs(color);
+              const isCancelled = rec.status === 'cancelled';
+              return `
+                <div onclick="window.editScheduleById('${rec.id}')" class="p-3 rounded-2xl border border-studio-border bg-studio-card hover:bg-studio-pillSoft/50 transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${isCancelled ? 'opacity-60' : ''}">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-studio-pillSoft text-studio-text">${rec.startTime} - ${rec.endTime}</span>
+                    <span class="text-sm font-bold text-studio-text ${isCancelled ? 'line-through' : ''}">${rec.studentName}</span>
+                    <span style="${vis.badgeStyle}" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${vis.badgeClass}">
+                      <span class="w-1.5 h-1.5 rounded-full ${vis.dotClass}" style="${vis.dotStyle}"></span>
+                      ${loc.name}
+                    </span>
+                    ${rec.note ? `<span class="text-xs text-studio-muted">· ${rec.note}</span>` : ''}
+                  </div>
+                  <div class="flex items-center justify-between sm:justify-end gap-2">${renderQuickStatusButtonsHtml(rec)}</div>
+                </div>
+              `;
+            }).join('');
+
+          return `
+            <div class="p-3.5 rounded-2xl border ${isToday ? 'border-studio-primary bg-studio-pillSoft/40' : 'border-studio-border bg-studio-pillSoft/20'} space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isToday ? 'bg-studio-primary text-white' : 'bg-studio-card text-studio-text border border-studio-border'}">
+                    ${dateStr.slice(5).replace('-', '/')} ${weekdays[idx]}
+                  </span>
+                  <span class="text-xs text-studio-muted">${dayRecs.length} 堂課</span>
+                </div>
+                <button type="button" onclick="window.openAddScheduleOnDate('${dateStr}')" class="px-2.5 py-1 rounded-full text-xs font-semibold text-studio-primary hover:bg-studio-pillActive transition cursor-pointer">
+                  <i class="fa-solid fa-plus text-[10px] mr-0.5"></i>排課
+                </button>
+              </div>
+              <div class="space-y-2">${cardsHtml}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderTimelineView() {
+        const wrapper = document.getElementById('calendarTimelineWrapper');
+        const rangeLabel = document.getElementById('weekRangeLabel');
+        if (!wrapper) return;
+
+        const weekDates = getWeekDatesArray(state.weekAnchorDate);
+        if (rangeLabel) rangeLabel.textContent = `${weekDates[0].slice(5).replace('-', '/')} - ${weekDates[6].slice(5).replace('-', '/')}`;
+
+        const weekRecords = getFilteredSchedulesForDates(weekDates);
+        const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+        const hours = Array.from({ length: 14 }, (_, i) => i + 9); // 09:00 ~ 22:00
+
+        const headerCols = weekDates.map((d, i) => `
+          <th class="p-2 border-b border-l border-studio-border text-center min-w-[130px] bg-studio-pillSoft/60">
+            <div class="text-xs font-bold text-studio-text">${d.slice(5).replace('-', '/')}</div>
+            <div class="text-[10px] text-studio-muted">${weekdays[i]}</div>
+          </th>
+        `).join('');
+
+        const bodyRows = hours.map(hr => {
+          const hrPrefix = String(hr).padStart(2, '0');
+          const cells = weekDates.map(dateStr => {
+            const slotRecs = weekRecords.filter(r => r.date === dateStr && (r.startTime || '').startsWith(hrPrefix + ':'));
+            const contentHtml = slotRecs.map(rec => {
+              const loc = getLocationObj(rec.locationId);
+              const color = getColorObj(loc.colorId);
+              const vis = getColorVisualAttrs(color);
+              const isCompleted = rec.status === 'completed';
+              const isCancelled = rec.status === 'cancelled';
+              return `
+                <div onclick="event.stopPropagation(); window.editScheduleById('${rec.id}')" style="${!isCancelled ? vis.badgeStyle : ''}" class="p-1.5 rounded-xl border text-[11px] space-y-1 transition cursor-pointer ${
+                  isCancelled ? 'bg-stone-100 text-stone-400 border-stone-200 line-through' : vis.badgeClass
+                }">
+                  <div class="font-bold truncate">${rec.studentName}</div>
+                  <div class="text-[10px] opacity-85 truncate">${rec.startTime}-${rec.endTime} · ${loc.name}</div>
+                  <div class="flex items-center gap-1 pt-0.5" onclick="event.stopPropagation()">
+                    <button type="button" onclick="window.setScheduleStatusDirect('${rec.id}', '${isCompleted ? 'scheduled' : 'completed'}')" class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isCompleted ? 'bg-emerald-600 text-white' : 'bg-white/90 text-emerald-800'}">
+                      ${isCompleted ? '✓已簽' : '簽到'}
+                    </button>
+                    <button type="button" onclick="window.setScheduleStatusDirect('${rec.id}', '${isCancelled ? 'scheduled' : 'cancelled'}')" class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isCancelled ? 'bg-stone-600 text-white' : 'bg-white/90 text-stone-600'}">
+                      ${isCancelled ? '已取消' : '請假'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <td onclick="window.openAddScheduleOnDate('${dateStr}')" class="p-1.5 border-b border-l border-studio-border align-top hover:bg-studio-pillSoft/40 transition cursor-pointer min-h-[54px]">
+                <div class="space-y-1">${contentHtml}</div>
+              </td>
+            `;
+          }).join('');
+
+          return `
+            <tr>
+              <td class="p-2 border-b border-studio-border text-center text-xs font-bold text-studio-muted bg-studio-pillSoft/35 sticky left-0 z-10 whitespace-nowrap">
+                ${hrPrefix}:00
+              </td>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+
+        wrapper.innerHTML = `
+          <div class="overflow-x-auto rounded-2xl border border-studio-border">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr>
+                  <th class="p-2 border-b border-studio-border text-center text-xs font-bold text-studio-muted bg-studio-pillSoft/80 sticky left-0 z-20 w-16">時段</th>
+                  ${headerCols}
+                </tr>
+              </thead>
+              <tbody>${bodyRows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // ==========================================
+      // 渲染：課程明細列表
+      // ==========================================
+      function renderListView() {
+        const container = document.getElementById('scheduleListContainer');
+        if (!container) return;
+        const records = getFilteredMonthSchedules();
+        setTxt('listCountBadge', `${records.length} 筆`);
+
+        if (records.length === 0) {
+          container.innerHTML = `<p class="text-xs text-studio-muted text-center py-8">本月尚無符合條件的排課紀錄</p>`;
+          return;
+        }
+
+        const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+        container.innerHTML = records.map(rec => {
+          const loc = getLocationObj(rec.locationId);
+          const color = getColorObj(loc.colorId);
+          const vis = getColorVisualAttrs(color);
+          const [y, m, d] = rec.date.split('-').map(Number);
+          const wDay = weekdays[new Date(y, m - 1, d).getDay()];
+          const isCancelled = rec.status === 'cancelled';
+
+          return `
+            <div onclick="window.editScheduleById('${rec.id}')" class="py-3.5 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-studio-pillSoft/45 rounded-2xl transition cursor-pointer ${isCancelled ? 'opacity-60' : ''}">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold text-studio-text ${isCancelled ? 'line-through' : ''}">${rec.studentName}</span>
+                  <span style="${vis.badgeStyle}" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${vis.badgeClass}">
+                    <span class="w-1.5 h-1.5 rounded-full ${vis.dotClass}" style="${vis.dotStyle}"></span>
+                    ${loc.name}
+                  </span>
+                  ${rec.note ? `<span class="text-xs text-studio-muted">${rec.note}</span>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-studio-pillSoft text-studio-muted">
+                    <i class="fa-regular fa-clock text-[10px]"></i>
+                    ${m}/${d} (${wDay}) · ${rec.startTime} - ${rec.endTime}
+                  </span>
+                  ${renderQuickStatusButtonsHtml(rec)}
+                </div>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3">
+                <div class="text-right">
+                  <div class="text-xs font-bold text-studio-accent">實拿 NT$ ${formatCurrency(rec.netAmount)}</div>
+                  <div class="text-[11px] text-studio-muted">總收 $${formatCurrency(rec.totalAmount)}</div>
+                </div>
+                <button type="button" onclick="event.stopPropagation(); window.startMultiPasteFromId('${rec.id}')" class="w-8 h-8 rounded-full bg-studio-pillSoft hover:bg-studio-pillActive text-studio-text flex items-center justify-center transition cursor-pointer" title="複製並多選日期貼上">
+                  <i class="fa-regular fa-copy text-xs"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==========================================
+      // 渲染：EST 吃睡練 · 當月所有學員出席名單表（紙本格式）
+      // ==========================================
+      function getEstAttendanceSheetData() {
+        const year = state.currentYear;
+        const month = state.currentMonth;
+        const rocYear = year - 1911;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+
+        let startDay = 1;
+        let endDay = daysInMonth;
+        if (state.estSheetHalf === 'first') {
+          startDay = 1;
+          endDay = Math.min(15, daysInMonth);
+        } else if (state.estSheetHalf === 'second') {
+          startDay = 16;
+          endDay = daysInMonth;
+        }
+
+        const estRecords = state.schedules
+          .filter(s => s.scheduleCategory !== 'group' && isEstLocation(s.locationId) && s.date && s.date.startsWith(prefix))
+          .filter(s => state.estSheetIncludeCancelled ? true : s.status !== 'cancelled');
+
+        const slots = [
+          { hour: 9,  label: '09-10' },
+          { hour: 10, label: '10-11' },
+          { hour: 11, label: '11-12' },
+          { hour: 12, label: '12-13' },
+          { hour: 13, label: '13-14' },
+          { hour: 14, label: '14-15' },
+          { hour: 15, label: '15-16' },
+          { hour: 16, label: '16-17' },
+          { hour: 17, label: '17-18' },
+          { hour: 18, label: '18-19' },
+          { hour: 19, label: '19-20' },
+          { hour: 20, label: '20-21' },
+          { hour: 21, label: '21-22' }
+        ];
+
+        const weekdaysShort = ['日', '一', '二', '三', '四', '五', '六'];
+        const rows = [];
+        for (let day = startDay; day <= endDay; day++) {
+          const dateStr = `${prefix}-${String(day).padStart(2, '0')}`;
+          const dObj = new Date(year, month, day);
+          const weekdayStr = weekdaysShort[dObj.getDay()];
+          const dayRecs = estRecords.filter(r => r.date === dateStr);
+
+          const slotCells = slots.map(slot => dayRecs.filter(r => Number((r.startTime || '00:00').split(':')[0]) === slot.hour));
+          rows.push({ day, dateStr, weekdayStr, slotCells });
+        }
+
+        return {
+          rocYear,
+          monthNumber: month + 1,
+          coachName: (state.estSheetCoachName || 'Gill').trim() || 'Gill',
+          slots,
+          rows,
+          totalCount: estRecords.length
+        };
+      }
+
+      function renderEstAttendanceSheet() {
+        const container = document.getElementById('estAttendanceSheetContainer');
+        const badge = document.getElementById('estSheetTotalBadge');
+        if (!container) return;
+
+        document.querySelectorAll('.est-half-btn').forEach(btn => {
+          const isCurrent = btn.dataset.estHalf === state.estSheetHalf;
+          btn.className = isCurrent
+            ? 'est-half-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-studio-card text-studio-text shadow-2xs cursor-pointer'
+            : 'est-half-btn px-3 py-1 rounded-full text-xs font-medium transition text-studio-muted hover:text-studio-text cursor-pointer';
+        });
+
+        const data = getEstAttendanceSheetData();
+        if (badge) badge.textContent = `本月 EST 共 ${data.totalCount} 堂`;
+
+        const thSlots = data.slots.map(s => `
+          <th class="border border-stone-800 px-1.5 py-2 text-center text-xs font-bold bg-stone-200/80 min-w-[68px] whitespace-nowrap">
+            ${s.label}
+          </th>
+        `).join('');
+
+        const tbodyRows = data.rows.map(row => {
+          const tds = row.slotCells.map(items => {
+            if (items.length === 0) return `<td class="border border-stone-800 px-1 py-1.5 text-center align-middle h-11"></td>`;
+            const cellContent = items.map(rec => {
+              const is1v2 = rec.estCourseType === '1v2' || rec.estCourseType === 'trial_1v2';
+              const isTrial = rec.estCourseType === 'trial_1v1' || rec.estCourseType === 'trial_1v2';
+              const isCancelled = rec.status === 'cancelled';
+              return `
+                <div onclick="window.editScheduleById('${rec.id}')" class="leading-tight cursor-pointer hover:bg-amber-50 rounded px-0.5 ${isCancelled ? 'line-through text-stone-400' : 'text-blue-900 font-semibold'}">
+                  <div class="text-xs break-words">${rec.studentName}</div>
+                  ${is1v2 ? `<div class="text-[10px] font-bold text-rose-600">1v2</div>` : ''}
+                  ${isTrial && !is1v2 ? `<div class="text-[10px] font-bold text-emerald-700">體驗</div>` : ''}
+                </div>
+              `;
+            }).join('<div class="border-t border-stone-200 my-0.5"></div>');
+            return `<td class="border border-stone-800 px-1 py-1 text-center align-middle h-11">${cellContent}</td>`;
+          }).join('');
+
+          return `
+            <tr>
+              <td class="border border-stone-800 px-2 py-1 text-center font-bold bg-stone-200/75 whitespace-nowrap">
+                <span class="text-sm">${row.day}</span>
+                <span class="text-xs ml-1 text-stone-700">${row.weekdayStr}</span>
+              </td>
+              ${tds}
+            </tr>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="min-w-[960px] space-y-2">
+            <div class="text-center font-bold text-base tracking-wider text-stone-900">
+              ${data.rocYear} 年 ${data.monthNumber} 月 · EST 吃睡練學員出席名單表
+            </div>
+            <table class="w-full border-collapse border-2 border-stone-800 text-stone-900">
+              <thead>
+                <tr>
+                  <th class="border border-stone-800 px-2 py-1.5 text-center text-xs font-bold bg-stone-200/80 w-20 whitespace-nowrap">
+                    教練：${data.coachName}
+                  </th>
+                  ${thSlots}
+                </tr>
+              </thead>
+              <tbody>${tbodyRows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function exportEstAttendanceSheetAsPNG() {
+        const data = getEstAttendanceSheetData();
+        const dpr = 2;
+        const dateColW = 92;
+        const slotColW = 84;
+        const width = 48 + dateColW + data.slots.length * slotColW;
+        const headerH = 44;
+        const rowH = 40;
+        const height = 84 + headerH + data.rows.length * rowH;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = '#1E3A8A';
+        ctx.font = '700 20px "Inter", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${data.rocYear} 年 ${data.monthNumber} 月`, width / 2, 36);
+
+        const startX = 24;
+        const startY = 52;
+
+        ctx.fillStyle = '#E7E5E4';
+        ctx.fillRect(startX, startY, dateColW + data.slots.length * slotColW, headerH);
+        ctx.strokeStyle = '#292524';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(startX, startY, dateColW, headerH);
+
+        ctx.fillStyle = '#1C1917';
+        ctx.font = '700 13px "Inter", "Noto Sans TC", sans-serif';
+        ctx.fillText(`教練：${data.coachName}`, startX + dateColW / 2, startY + 27);
+
+        data.slots.forEach((s, idx) => {
+          const cx = startX + dateColW + idx * slotColW;
+          ctx.strokeRect(cx, startY, slotColW, headerH);
+          ctx.fillText(s.label, cx + slotColW / 2, startY + 27);
+        });
+
+        data.rows.forEach((row, rIdx) => {
+          const ry = startY + headerH + rIdx * rowH;
+          ctx.fillStyle = '#E7E5E4';
+          ctx.fillRect(startX, ry, dateColW, rowH);
+          ctx.strokeStyle = '#292524';
+          ctx.strokeRect(startX, ry, dateColW, rowH);
+
+          ctx.fillStyle = '#1C1917';
+          ctx.font = '700 14px "Inter", "Noto Sans TC", sans-serif';
+          ctx.fillText(`${row.day}  ${row.weekdayStr}`, startX + dateColW / 2, ry + 25);
+
+          row.slotCells.forEach((items, cIdx) => {
+            const cx = startX + dateColW + cIdx * slotColW;
+            ctx.strokeRect(cx, ry, slotColW, rowH);
+
+            if (items.length > 0) {
+              const first = items[0];
+              const is1v2 = first.estCourseType === '1v2' || first.estCourseType === 'trial_1v2';
+              const displayName = items.length > 1 ? `${first.studentName}等${items.length}` : first.studentName;
+              ctx.fillStyle = '#1E3A8A';
+              ctx.font = '700 13px "Inter", "Noto Sans TC", sans-serif';
+              ctx.fillText(displayName.slice(0, 6), cx + slotColW / 2, is1v2 ? ry + 18 : ry + 25);
+
+              if (is1v2) {
+                ctx.fillStyle = '#DC2626';
+                ctx.font = '700 11px "Inter", "Noto Sans TC", sans-serif';
+                ctx.fillText('1v2', cx + slotColW / 2, ry + 33);
+              }
+            }
+          });
+        });
+
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `EST出席名單_${data.rocYear}年${data.monthNumber}月.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('已匯出 EST 出席名單表圖片');
+        }, 'image/png');
+      }
+
+      // ==========================================
+      // 渲染：學員總覽 (含續課加購、左滑刪除與圖表匯出)
+      // ==========================================
+      function getMergedStudentRecords() {
+        const map = {};
+        state.students.forEach(s => {
+          map[s.name] = { ...s };
+        });
+
+        state.schedules.forEach(sch => {
+          if (sch.scheduleCategory === 'group') return;
+          const name = (sch.studentName || '').trim();
+          if (!name) return;
+          if (!map[name]) {
+            map[name] = {
+              id: null,
+              name,
+              defaultLocationId: sch.locationId,
+              defaultCourseType: sch.estCourseType || '1v1',
+              purchasedClasses: 0,
+              priorUsedClasses: 0,
+              packageFee: 0,
+              paymentMethod: '匯款',
+              renewals: []
+            };
+          }
+        });
+
+        return Object.values(map).map(stu => {
+          const validClasses = state.schedules.filter(s => s.scheduleCategory !== 'group' && s.studentName === stu.name && s.status !== 'cancelled');
+          const completedClasses = validClasses.filter(s => s.status === 'completed');
+          const totalUsed = (Number(stu.priorUsedClasses) || 0) + validClasses.length;
+          const purchased = Number(stu.purchasedClasses) || 0;
+          const remaining = purchased - totalUsed;
+          return {
+            ...stu,
+            systemScheduledCount: validClasses.length,
+            systemCompletedCount: completedClasses.length,
+            totalUsed,
+            remaining
+          };
+        });
+      }
+
+      function renderStudentsTab() {
+        const container = document.getElementById('studentsOverviewList');
+        if (!container) return;
+        const merged = getMergedStudentRecords();
+        setTxt('studentTotalCountBadge', `${merged.length} 位學員`);
+
+        if (merged.length === 0) {
+          container.innerHTML = `<p class="text-xs text-studio-muted text-center py-8">尚無學員資料，請於上方表單新增學員或直接排課</p>`;
+          return;
+        }
+
+        container.innerHTML = merged.map(stu => {
+          const loc = getLocationObj(stu.defaultLocationId);
+          const color = getColorObj(loc.colorId);
+          const vis = getColorVisualAttrs(color);
+          const safeName = stu.name.replace(/'/g, "\\'");
+          const renewalCount = Array.isArray(stu.renewals) ? stu.renewals.length : 0;
+
+          return `
+            <div class="relative overflow-hidden rounded-2xl border border-studio-border bg-rose-600">
+              <button type="button" onclick="window.deleteStudentProfile('${stu.id || ''}', '${safeName}')" class="absolute inset-y-0 right-0 w-20 flex flex-col items-center justify-center text-white text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-trash-can mb-1"></i>
+                <span>刪除</span>
+              </button>
+
+              <div class="swipe-item-content relative bg-studio-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-swipe-card>
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-bold text-studio-text">${stu.name}</span>
+                    <span style="${vis.badgeStyle}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${vis.badgeClass}">
+                      <span class="w-1.5 h-1.5 rounded-full ${vis.dotClass}" style="${vis.dotStyle}"></span>
+                      ${loc.name}
+                    </span>
+                    ${renewalCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">已續課 ${renewalCount} 次</span>` : ''}
+                  </div>
+                  <div class="text-xs text-studio-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>總購課：<strong class="text-studio-text">${stu.purchasedClasses}</strong> 堂</span>
+                    <span>已排/已上：<strong class="text-studio-text">${stu.totalUsed}</strong> 堂</span>
+                    <span>剩餘：<strong class="${stu.remaining <= 2 ? 'text-rose-600' : 'text-studio-accent'}">${stu.remaining}</strong> 堂</span>
+                    ${stu.packageFee > 0 ? `<span>累計金額：$${formatCurrency(stu.packageFee)} (${stu.paymentMethod || '匯款'})</span>` : ''}
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 self-end sm:self-center">
+                  <button type="button" onclick="window.openRenewStudentModal('${stu.id || ''}', '${safeName}')" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right mr-1 text-[10px]"></i>續課
+                  </button>
+                  <button type="button" onclick="window.openStudentReportModal('${safeName}')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-studio-pillSoft hover:bg-studio-pillActive text-studio-text transition cursor-pointer">
+                    <i class="fa-solid fa-chart-column mr-1 text-[10px]"></i>上課圖表
+                  </button>
+                  <button type="button" onclick="window.editStudentProfile('${stu.id || ''}', '${safeName}')" class="w-8 h-8 rounded-full bg-studio-pillSoft hover:bg-studio-pillActive text-studio-muted hover:text-studio-text flex items-center justify-center transition cursor-pointer" title="編輯學員">
+                    <i class="fa-solid fa-pen text-xs"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        bindSwipeCards();
+      }
+
+      function bindSwipeCards() {
+        document.querySelectorAll('[data-swipe-card]').forEach(card => {
+          let startX = 0;
+          let currentX = 0;
+          let dragging = false;
+
+          card.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+            dragging = true;
+            card.classList.add('swiping');
+          }, { passive: true });
+
+          card.addEventListener('touchmove', (e) => {
+            if (!dragging) return;
+            const dx = e.touches[0].clientX - startX;
+            currentX = Math.max(-80, Math.min(0, dx));
+            card.style.transform = `translateX(${currentX}px)`;
+          }, { passive: true });
+
+          card.addEventListener('touchend', () => {
+            dragging = false;
+            card.classList.remove('swiping');
+            card.style.transform = currentX < -40 ? 'translateX(-80px)' : 'translateX(0px)';
+          });
+        });
+      }
+
+      function updateStudentDatalist() {
+        const dl = document.getElementById('studentNamesDatalist');
+        if (!dl) return;
+        const merged = getMergedStudentRecords();
+        dl.innerHTML = merged.map(s => `<option value="${s.name}">`).join('');
+      }
+
+      // ==========================================
+      // 續課加購彈窗邏輯
+      // ==========================================
+      window.openRenewStudentModal = function (stuId, stuName) {
+        const merged = getMergedStudentRecords();
+        const stu = merged.find(s => (stuId && s.id === stuId) || s.name === stuName);
+        if (!stu) return;
+
+        document.getElementById('renewStuId').value = stu.id || '';
+        document.getElementById('renewStuNameHidden').value = stu.name;
+        setTxt('renewStuTitle', `${stu.name} · 續課加購`);
+        setTxt('renewStuCurrentSummary', `目前總購課 ${stu.purchasedClasses} 堂 · 已用 ${stu.totalUsed} 堂 · 剩餘 ${stu.remaining} 堂`);
+        document.getElementById('renewAddClassesInput').value = 10;
+        document.getElementById('renewAddFeeInput').value = 15000;
+        document.getElementById('renewDateInput').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        document.getElementById('renewStudentModal').classList.remove('hidden');
+      };
+
+      function closeRenewStudentModal() {
+        document.getElementById('renewStudentModal').classList.add('hidden');
+      }
+
+      // ==========================================
+      // 個別學員上課時間與完整圖表匯出
+      // ==========================================
+      window.openStudentReportModal = function (stuName) {
+        state.currentReportStudentName = stuName;
+        const merged = getMergedStudentRecords();
+        const stu = merged.find(s => s.name === stuName) || { name: stuName, purchasedClasses: 0, totalUsed: 0, remaining: 0, packageFee: 0 };
+        const records = state.schedules
+          .filter(s => s.scheduleCategory !== 'group' && s.studentName === stuName)
+          .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+
+        setTxt('reportModalStudentTitle', `${stuName} · 完整上課時間與進度表`);
+        setTxt('reportModalSubtitle', `累計購課 ${stu.purchasedClasses} 堂 · 已排/已上 ${stu.totalUsed} 堂 · 剩餘 ${stu.remaining} 堂`);
+
+        const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+        const rowsHtml = records.length === 0
+          ? `<p class="text-xs text-studio-muted text-center py-6">尚無排課紀錄</p>`
+          : records.map((r, i) => {
+            const [y, m, d] = r.date.split('-').map(Number);
+            const wDay = weekdays[new Date(y, m - 1, d).getDay()];
+            const loc = getLocationObj(r.locationId);
+            const statusText = r.status === 'completed' ? '已完成' : (r.status === 'cancelled' ? '請假/取消' : '已排課');
+            return `
+              <tr class="border-b border-studio-border text-xs">
+                <td class="py-2 px-2 font-semibold">${i + 1}</td>
+                <td class="py-2 px-2">${r.date} (${wDay})</td>
+                <td class="py-2 px-2 font-semibold">${r.startTime}-${r.endTime}</td>
+                <td class="py-2 px-2">${loc.name}</td>
+                <td class="py-2 px-2">${statusText}</td>
+              </tr>
+            `;
+          }).join('');
+
+        document.getElementById('studentReportBody').innerHTML = `
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="p-3 rounded-2xl bg-studio-pillSoft/60 border border-studio-border">
+              <div class="text-[11px] text-studio-muted">購買總堂數</div>
+              <div class="text-lg font-bold text-studio-text mt-0.5">${stu.purchasedClasses} 堂</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-studio-pillSoft/60 border border-studio-border">
+              <div class="text-[11px] text-studio-muted">已上 / 已排</div>
+              <div class="text-lg font-bold text-studio-primary mt-0.5">${stu.totalUsed} 堂</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200">
+              <div class="text-[11px] text-emerald-800">剩餘堂數</div>
+              <div class="text-lg font-bold text-emerald-700 mt-0.5">${stu.remaining} 堂</div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-studio-border">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-studio-pillSoft/70 text-[11px] font-bold text-studio-muted border-b border-studio-border">
+                  <th class="py-2 px-2">#</th>
+                  <th class="py-2 px-2">上課日期</th>
+                  <th class="py-2 px-2">時間</th>
+                  <th class="py-2 px-2">地點</th>
+                  <th class="py-2 px-2">狀態</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+
+        document.getElementById('studentReportModal').classList.remove('hidden');
+      };
+
+      function exportStudentReportAsPNG() {
+        const stuName = state.currentReportStudentName;
+        if (!stuName) return;
+        const merged = getMergedStudentRecords();
+        const stu = merged.find(s => s.name === stuName) || { name: stuName, purchasedClasses: 0, totalUsed: 0, remaining: 0 };
+        const records = state.schedules
+          .filter(s => s.scheduleCategory !== 'group' && s.studentName === stuName)
+          .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+
+        const dpr = 2;
+        const width = 760;
+        const rowH = 34;
+        const height = 210 + Math.max(1, records.length) * rowH;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = '#2C2926';
+        ctx.font = '700 22px "Inter", "Noto Sans TC", sans-serif';
+        ctx.fillText(`${stuName} · 專屬上課時間與進度總表`, 32, 46);
+
+        ctx.fillStyle = '#6E5D4F';
+        ctx.font = '600 14px "Inter", "Noto Sans TC", sans-serif';
+        ctx.fillText(`總購課：${stu.purchasedClasses} 堂   |   已排/已上：${stu.totalUsed} 堂   |   剩餘堂數：${stu.remaining} 堂`, 32, 76);
+
+        const startY = 104;
+        ctx.fillStyle = '#EFECE6';
+        ctx.fillRect(32, startY, width - 64, 36);
+        ctx.fillStyle = '#2C2926';
+        ctx.font = '700 13px "Inter", "Noto Sans TC", sans-serif';
+        ctx.fillText('序號', 48, startY + 23);
+        ctx.fillText('上課日期', 110, startY + 23);
+        ctx.fillText('上課時間', 270, startY + 23);
+        ctx.fillText('上課地點', 420, startY + 23);
+        ctx.fillText('課程狀態', 580, startY + 23);
+
+        const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+        records.forEach((r, idx) => {
+          const y = startY + 36 + idx * rowH;
+          ctx.strokeStyle = '#E8E2D7';
+          ctx.beginPath();
+          ctx.moveTo(32, y + rowH);
+          ctx.lineTo(width - 32, y + rowH);
+          ctx.stroke();
+
+          const [yy, mm, dd] = r.date.split('-').map(Number);
+          const wDay = weekdays[new Date(yy, mm - 1, dd).getDay()];
+          const loc = getLocationObj(r.locationId);
+          const statusText = r.status === 'completed' ? '已完成' : (r.status === 'cancelled' ? '請假/取消' : '已排課');
+
+          ctx.fillStyle = '#2C2926';
+          ctx.font = '500 13px "Inter", "Noto Sans TC", sans-serif';
+          ctx.fillText(`${idx + 1}`, 48, y + 22);
+          ctx.fillText(`${r.date} (${wDay})`, 110, y + 22);
+          ctx.fillText(`${r.startTime} - ${r.endTime}`, 270, y + 22);
+          ctx.fillText(loc.name, 420, y + 22);
+          ctx.fillText(statusText, 580, y + 22);
+        });
+
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${stuName}_上課時間圖表.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast(`已匯出「${stuName}」完整上課圖表`);
+        }, 'image/png');
+      }
+
+      // ==========================================
+      // 渲染：地點與級距管理
+      // ==========================================
+      function renderManageLocationsList() {
+        const swatchBox = document.getElementById('quickColorSwatches');
+        if (swatchBox) {
+          swatchBox.innerHTML = COLOR_PALETTE.map(c => {
+            const active = state.selectedQuickColor === c.id;
+            return `
+              <button type="button" onclick="window.selectQuickLocationColor('${c.id}')" class="w-6 h-6 rounded-full ${c.dotClass} transition cursor-pointer ${
+                active ? 'ring-2 ring-offset-2 ring-studio-primary scale-110' : 'opacity-85 hover:opacity-100'
+              }" title="${c.name}"></button>
+            `;
+          }).join('');
+        }
+
+        const listBox = document.getElementById('manageLocationsList');
+        if (!listBox) return;
+
+        listBox.innerHTML = state.locations.map(loc => {
+          const color = getColorObj(loc.colorId);
+          const vis = getColorVisualAttrs(color);
+          const isPaletteOpen = state.openPaletteLocId === loc.id;
+          const isEst = isEstLocation(loc.id);
+
+          return `
+            <div class="py-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <button type="button" onclick="window.toggleLocPalette('${loc.id}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-studio-pillSoft hover:bg-studio-pillActive border border-studio-border text-xs font-semibold text-studio-text transition cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-full ${vis.dotClass}" style="${vis.dotStyle}"></span>
+                    <span>換色</span>
+                  </button>
+                  <span class="text-sm font-bold text-studio-text">${loc.name}</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                    isEst ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-studio-pillSoft text-studio-muted'
+                  }">${isEst ? 'EST 階梯規則' : '一般計算'}</span>
+                  ${!isEst ? `
+                    <button type="button" onclick="window.deleteLocationById('${loc.id}')" class="w-7 h-7 rounded-full text-studio-muted hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer" title="刪除地點">
+                      <i class="fa-regular fa-trash-can text-xs"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              ${isPaletteOpen ? `
+                <div class="p-2.5 rounded-2xl bg-studio-pillSoft/70 border border-studio-border flex flex-wrap items-center gap-2">
+                  ${COLOR_PALETTE.map(c => `
+                    <button type="button" onclick="window.changeLocationColor('${loc.id}', '${c.id}')" class="w-6 h-6 rounded-full ${c.dotClass} cursor-pointer ${loc.colorId === c.id ? 'ring-2 ring-offset-1 ring-studio-primary' : ''}"></button>
+                  `).join('')}
+                  <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-studio-border text-[11px] font-semibold cursor-pointer">
+                    <span>自訂色</span>
+                    <input type="color" value="${color.hex}" onchange="window.changeLocationColor('${loc.id}', this.value)" class="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer" />
+                  </label>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderEstTierTab() {
+        const modeSel = document.getElementById('estCalcModeSelect');
+        if (modeSel) modeSel.value = state.estCalcMode;
+
+        const container = document.getElementById('estTierContainer');
+        if (!container) return;
+
+        container.innerHTML = state.estTiers.map((tier, idx) => `
+          <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl bg-studio-pillSoft/55 border border-studio-border text-xs">
+            <div class="col-span-4 flex items-center gap-1.5">
+              <span class="text-studio-muted">第</span>
+              <input type="number" data-tier-idx="${idx}" data-tier-field="min" value="${tier.min}" min="1" class="tier-input w-full px-2 py-1 bg-white border border-studio-border rounded-lg text-center font-bold" />
+              <span class="text-studio-muted">堂</span>
+            </div>
+            <div class="col-span-4 flex items-center gap-1.5">
+              <span class="text-studio-muted">至</span>
+              <input type="number" data-tier-idx="${idx}" data-tier-field="max" value="${tier.max}" min="1" class="tier-input w-full px-2 py-1 bg-white border border-studio-border rounded-lg text-center font-bold" />
+              <span class="text-studio-muted">堂</span>
+            </div>
+            <div class="col-span-3 flex items-center gap-1">
+              <span class="text-studio-muted">$</span>
+              <input type="number" data-tier-idx="${idx}" data-tier-field="rate" value="${tier.rate}" min="0" step="50" class="tier-input w-full px-2 py-1 bg-white border border-studio-border rounded-lg text-center font-bold text-studio-accent" />
+            </div>
+            <div class="col-span-1 text-right">
+              <button type="button" onclick="window.removeEstTier(${idx})" class="text-studio-muted hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // ==========================================
+      // 全域 window 互動方法
+      // ==========================================
+      window.switchMainTab = function (tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('.nav-pill-btn').forEach(btn => {
+          const isCurrent = btn.dataset.tab === tabName;
+          btn.className = isCurrent
+            ? 'nav-pill-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-studio-pillActive text-studio-text shadow-2xs'
+            : 'nav-pill-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer text-studio-muted hover:text-studio-text hover:bg-studio-pillSoft/70';
+        });
+
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tabPanel-${tabName}`);
+        });
+
+        const filterCard = document.getElementById('globalFilterCard');
+        if (filterCard) {
+          filterCard.classList.toggle('hidden', !['calendar', 'list'].includes(tabName));
+        }
+      };
+
+      window.selectQuickLocationColor = function (colorId) {
+        state.selectedQuickColor = colorId;
+        renderManageLocationsList();
+      };
+
+      window.toggleLocPalette = function (locId) {
+        state.openPaletteLocId = state.openPaletteLocId === locId ? null : locId;
+        renderManageLocationsList();
+      };
+
+      window.changeLocationColor = function (locId, newColor) {
+        const loc = state.locations.find(l => l.id === locId);
+        if (!loc) return;
+        loc.colorId = newColor;
+        saveLocations();
+        renderAll();
+        showToast(`已更新「${loc.name}」顏色`);
+      };
+
+      window.deleteLocationById = function (locId) {
+        if (isEstLocation(locId)) return;
+        state.locations = state.locations.filter(l => l.id !== locId);
+        saveLocations();
+        renderAll();
+        showToast('已刪除地點');
+      };
+
+      window.removeEstTier = function (idx) {
+        if (state.estTiers.length <= 1) return;
+        state.estTiers.splice(idx, 1);
+        renderEstTierTab();
+      };
+
+      window.editStudentProfile = function (stuId, stuName) {
+        const merged = getMergedStudentRecords();
+        const stu = merged.find(s => (stuId && s.id === stuId) || s.name === stuName);
+        if (!stu) return;
+        document.getElementById('stuEditId').value = stu.id || '';
+        document.getElementById('stuNameInput').value = stu.name;
+        document.getElementById('stuDefaultLocationSelect').value = stu.defaultLocationId || state.locations[0]?.id;
+        document.getElementById('stuDefaultCourseSelect').value = stu.defaultCourseType || '1v1';
+        document.getElementById('stuPurchasedInput').value = stu.purchasedClasses || 0;
+        document.getElementById('stuPriorUsedInput').value = stu.priorUsedClasses || 0;
+        document.getElementById('stuPackageFeeInput').value = stu.packageFee || 0;
+        document.getElementById('stuPaymentMethodInput').value = stu.paymentMethod || '匯款';
+        document.getElementById('cancelStuEditBtn').classList.remove('hidden');
+        setTxt('saveStuBtn', '更新學員檔案');
+        document.getElementById('studentForm').scrollIntoView({ behavior: 'smooth' });
+      };
+
+      window.deleteStudentProfile = function (stuId, stuName) {
+        if (!confirm(`確定要刪除學員「${stuName}」的檔案嗎？（已排入行事曆的課程會保留）`)) return;
+        state.students = state.students.filter(s => s.id !== stuId && s.name !== stuName);
+        saveStudents();
+        renderAll();
+        showToast(`已刪除學員「${stuName}」`);
+      };
+
+      // ==========================================
+      // 排課新增 / 編輯 / 複製多選貼上
+      // ==========================================
+      function syncModalLocationVisibility() {
+        const locId = document.getElementById('inputLocation').value;
+        const estSec = document.getElementById('estCourseTypeSection');
+        if (estSec) estSec.classList.toggle('hidden', !isEstLocation(locId));
+      }
+
+      function updateRepeatPreviewCount() {
+        const enabled = document.getElementById('inputRepeatToggle').checked;
+        const panel = document.getElementById('repeatOptionsPanel');
+        const badge = document.getElementById('repeatPreviewBadge');
+        panel.classList.toggle('hidden', !enabled);
+        badge.classList.toggle('hidden', !enabled);
+        if (!enabled) return;
+
+        const dates = computeRepeatDates();
+        badge.textContent = `預計建立 ${dates.length} 堂`;
+      }
+
+      function computeRepeatDates() {
+        const baseDate = document.getElementById('inputDate').value;
+        if (!baseDate) return [];
+        const weeks = Number(document.getElementById('inputRepeatWeeks').value) || 4;
+        const checkedDays = Array.from(document.querySelectorAll('.repeat-weekday-cb:checked')).map(cb => Number(cb.value));
+        if (checkedDays.length === 0) return [baseDate];
+
+        const [y, m, d] = baseDate.split('-').map(Number);
+        const startObj = new Date(y, m - 1, d);
+        const sundayOfStartWeek = new Date(y, m - 1, d - startObj.getDay());
+
+        const results = [];
+        for (let w = 0; w < weeks; w++) {
+          checkedDays.forEach(wd => {
+            const target = new Date(sundayOfStartWeek.getFullYear(), sundayOfStartWeek.getMonth(), sundayOfStartWeek.getDate() + w * 7 + wd);
+            if (target >= startObj) {
+              results.push(`${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`);
+            }
+          });
+        }
+        return Array.from(new Set(results)).sort();
+      }
+
+      window.openAddScheduleOnDate = function (dateStr) {
+        endTimeManuallyEdited = false;
+        document.getElementById('editScheduleId').value = '';
+        setTxt('scheduleModalTitle', '新增私人排課');
+        document.getElementById('inputStudentName').value = '';
+        document.getElementById('inputDate').value = dateStr || `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-01`;
+        document.getElementById('inputStartTime').value = '10:00';
+        document.getElementById('inputEndTime').value = '11:00';
+        document.getElementById('inputStatus').value = 'scheduled';
+        document.getElementById('inputTotalAmount').value = 1500;
+        document.getElementById('inputDeductionAmount').value = 0;
+        document.getElementById('inputNetAmount').value = 1500;
+        document.getElementById('inputNote').value = '';
+
+        document.getElementById('repeatScheduleSection').classList.remove('hidden');
+        document.getElementById('inputRepeatToggle').checked = false;
+        const [yy, mm, dd] = document.getElementById('inputDate').value.split('-').map(Number);
+        const wd = new Date(yy, mm - 1, dd).getDay();
+        document.querySelectorAll('.repeat-weekday-cb').forEach(cb => cb.checked = Number(cb.value) === wd);
+        updateRepeatPreviewCount();
+
+        document.getElementById('deleteScheduleBtn').classList.add('hidden');
+        document.getElementById('copyToMultiPasteBtn').classList.add('hidden');
+        syncModalLocationVisibility();
+        document.getElementById('scheduleModal').classList.remove('hidden');
+      };
+
+      window.editScheduleById = function (id) {
+        const rec = state.schedules.find(s => s.id === id);
+        if (!rec) return;
+
+        if (rec.scheduleCategory === 'group') {
+          document.getElementById('editGroupScheduleId').value = rec.id;
+          setTxt('groupModalTitle', '編輯團課排課');
+          document.getElementById('inputGroupName').value = rec.studentName;
+          document.getElementById('inputGroupLocation').value = rec.locationId;
+          document.getElementById('inputGroupStatus').value = rec.status;
+          document.getElementById('inputGroupDate').value = rec.date;
+          document.getElementById('inputGroupStartTime').value = rec.startTime;
+          document.getElementById('inputGroupEndTime').value = rec.endTime;
+          document.getElementById('inputGroupHeadcount').value = rec.groupHeadcount || 1;
+          document.getElementById('inputGroupPerStudentFee').value = rec.groupPerStudentFee || 0;
+          document.getElementById('inputGroupNetAmount').value = rec.netAmount || 0;
+          document.getElementById('inputGroupNote').value = rec.note || '';
+          document.getElementById('deleteGroupScheduleBtn').classList.remove('hidden');
+          document.getElementById('groupScheduleModal').classList.remove('hidden');
+          return;
+        }
+
+        endTimeManuallyEdited = true;
+        document.getElementById('editScheduleId').value = rec.id;
+        setTxt('scheduleModalTitle', '編輯私人排課');
+        document.getElementById('inputStudentName').value = rec.studentName;
+        document.getElementById('inputLocation').value = rec.locationId;
+        document.getElementById('inputStatus').value = rec.status;
+        document.getElementById('inputDate').value = rec.date;
+        document.getElementById('inputStartTime').value = rec.startTime;
+        document.getElementById('inputEndTime').value = rec.endTime;
+        document.getElementById('inputTotalAmount').value = rec.totalAmount ?? 1500;
+        document.getElementById('inputDeductionAmount').value = rec.deductionAmount ?? 0;
+        document.getElementById('inputNetAmount').value = rec.netAmount ?? 1500;
+        document.getElementById('inputNote').value = rec.note || '';
+
+        const estType = rec.estCourseType || '1v1';
+        const radio = document.querySelector(`input[name="estCourseType"][value="${estType}"]`);
+        if (radio) radio.checked = true;
+
+        document.getElementById('repeatScheduleSection').classList.add('hidden');
+        document.getElementById('deleteScheduleBtn').classList.remove('hidden');
+        document.getElementById('copyToMultiPasteBtn').classList.remove('hidden');
+        syncModalLocationVisibility();
+        document.getElementById('scheduleModal').classList.remove('hidden');
+      };
+
+      window.startMultiPasteFromId = function (id) {
+        const rec = state.schedules.find(s => s.id === id);
+        if (!rec) return;
+        state.multiPasteSource = { ...rec };
+        state.multiPasteDates = [];
+        document.getElementById('scheduleModal').classList.add('hidden');
+        window.switchMainTab('calendar');
+        state.calendarViewMode = 'month';
+        updateMultiPasteBanner();
+        renderCalendarView();
+      };
+
+      window.toggleMultiPasteDate = function (dateStr) {
+        if (!state.multiPasteSource) return;
+        const idx = state.multiPasteDates.indexOf(dateStr);
+        if (idx >= 0) state.multiPasteDates.splice(idx, 1);
+        else state.multiPasteDates.push(dateStr);
+        updateMultiPasteBanner();
+        renderCalendarView();
+      };
+
+      function updateMultiPasteBanner() {
+        const banner = document.getElementById('multiPasteBanner');
+        if (!state.multiPasteSource) {
+          banner.classList.add('hidden');
+          return;
+        }
+        banner.classList.remove('hidden');
+        setTxt('multiPasteSourceTitle', `已複製「${state.multiPasteSource.studentName} (${state.multiPasteSource.startTime})」：請點選月曆日期`);
+        setTxt('multiPasteCountText', `已選取 ${state.multiPasteDates.length} 個日期`);
+        setTxt('confirmMultiPasteBtn', `貼上到所選日期 (${state.multiPasteDates.length})`);
+      }
+
+      // ==========================================
+      // 事件綁定
+      // ==========================================
+      function bindEvents() {
+        const on = (id, evt, fn) => {
+          const el = document.getElementById(id);
+          if (el) el[evt] = fn;
+        };
+
+        document.querySelectorAll('.nav-pill-btn').forEach(btn => {
+          btn.onclick = () => window.switchMainTab(btn.dataset.tab);
+        });
+
+        document.querySelectorAll('.cal-mode-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.calendarViewMode = btn.dataset.calMode || 'month';
+            renderCalendarView();
+          };
+        });
+
+        on('prevWeekBtn', 'onclick', () => {
+          state.weekAnchorDate = addDaysToDateStr(state.weekAnchorDate, -7);
+          renderCalendarView();
+        });
+        on('nextWeekBtn', 'onclick', () => {
+          state.weekAnchorDate = addDaysToDateStr(state.weekAnchorDate, 7);
+          renderCalendarView();
+        });
+
+        // EST 出席表控制
+        document.querySelectorAll('.est-half-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.estSheetHalf = btn.dataset.estHalf || 'first';
+            renderEstAttendanceSheet();
+          };
+        });
+        on('estSheetCoachNameInput', 'oninput', (e) => {
+          state.estSheetCoachName = e.target.value;
+          saveSettings();
+          renderEstAttendanceSheet();
+        });
+        on('estSheetIncludeCancelled', 'onchange', (e) => {
+          state.estSheetIncludeCancelled = e.target.checked;
+          renderEstAttendanceSheet();
+        });
+        on('exportEstSheetPngBtn', 'onclick', exportEstAttendanceSheetAsPNG);
+        on('printEstSheetBtn', 'onclick', () => window.print());
+
+        // 月份切換
+        on('prevMonthBtn', 'onclick', () => {
+          state.currentMonth--;
+          if (state.currentMonth < 0) { state.currentMonth = 11; state.currentYear--; }
+          state.weekAnchorDate = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-01`;
+          renderAll();
+        });
+        on('nextMonthBtn', 'onclick', () => {
+          state.currentMonth++;
+          if (state.currentMonth > 11) { state.currentMonth = 0; state.currentYear++; }
+          state.weekAnchorDate = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-01`;
+          renderAll();
+        });
+        on('todayBtn', 'onclick', () => {
+          const t = new Date();
+          state.currentYear = t.getFullYear();
+          state.currentMonth = t.getMonth();
+          state.weekAnchorDate = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+          renderAll();
+        });
+
+        // 篩選器
+        on('filterStudentInput', 'oninput', (e) => { state.filterStudent = e.target.value.trim(); renderAll(); });
+        on('filterStatusSelect', 'onchange', (e) => { state.filterStatus = e.target.value; renderAll(); });
+
+        // 新增私人排課 / 團課彈窗
+        on('openAddScheduleModalBtn', 'onclick', () => {
+          const todayStr = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-${String(Math.min(now.getDate(), 28)).padStart(2, '0')}`;
+          window.openAddScheduleOnDate(todayStr);
+        });
+        on('closeScheduleModalBtn', 'onclick', () => document.getElementById('scheduleModal').classList.add('hidden'));
+
+        on('inputLocation', 'onchange', syncModalLocationVisibility);
+        on('inputStartTime', 'onchange', (e) => {
+          if (!endTimeManuallyEdited) {
+            document.getElementById('inputEndTime').value = addOneHourToTime(e.target.value);
+          }
+        });
+        on('inputEndTime', 'onchange', () => { endTimeManuallyEdited = true; });
+
+        const recalcNetFromInput = () => {
+          const tot = Number(document.getElementById('inputTotalAmount').value) || 0;
+          const ded = Number(document.getElementById('inputDeductionAmount').value) || 0;
+          document.getElementById('inputNetAmount').value = Math.max(0, tot - ded);
+        };
+        on('inputTotalAmount', 'oninput', recalcNetFromInput);
+        on('inputDeductionAmount', 'oninput', recalcNetFromInput);
+
+        on('inputRepeatToggle', 'onchange', updateRepeatPreviewCount);
+        on('inputRepeatWeeks', 'onchange', updateRepeatPreviewCount);
+        document.querySelectorAll('.repeat-weekday-cb').forEach(cb => cb.onchange = updateRepeatPreviewCount);
+
+        // 學員姓名自動帶入預設地點
+        on('inputStudentName', 'onchange', (e) => {
+          const name = e.target.value.trim();
+          const stu = state.students.find(s => s.name === name);
+          if (stu) {
+            if (stu.defaultLocationId) document.getElementById('inputLocation').value = stu.defaultLocationId;
+            if (stu.defaultCourseType) {
+              const r = document.querySelector(`input[name="estCourseType"][value="${stu.defaultCourseType}"]`);
+              if (r) r.checked = true;
+            }
+            syncModalLocationVisibility();
+          }
+        });
+
+        on('scheduleForm', 'onsubmit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('editScheduleId').value;
+          const studentName = document.getElementById('inputStudentName').value.trim();
+          if (!studentName) return;
+
+          const locationId = document.getElementById('inputLocation').value;
+          const status = document.getElementById('inputStatus').value;
+          const date = document.getElementById('inputDate').value;
+          const startTime = document.getElementById('inputStartTime').value;
+          const endTime = document.getElementById('inputEndTime').value;
+          const totalAmount = Number(document.getElementById('inputTotalAmount').value) || 0;
+          const deductionAmount = Number(document.getElementById('inputDeductionAmount').value) || 0;
+          const netAmount = Number(document.getElementById('inputNetAmount').value) || 0;
+          const note = document.getElementById('inputNote').value.trim();
+          const estRadio = document.querySelector('input[name="estCourseType"]:checked');
+          const estCourseType = estRadio ? estRadio.value : '1v1';
+
+          if (editId) {
+            const idx = state.schedules.findIndex(s => s.id === editId);
+            if (idx >= 0) {
+              state.schedules[idx] = {
+                ...state.schedules[idx],
+                studentName, locationId, status, date, startTime, endTime,
+                totalAmount, deductionAmount, netAmount, note, estCourseType
+              };
+            }
+            showToast('已更新排課紀錄');
+          } else {
+            const isRepeat = document.getElementById('inputRepeatToggle').checked;
+            const targetDates = isRepeat ? computeRepeatDates() : [date];
+            targetDates.forEach(dStr => {
+              state.schedules.push({
+                id: generateId('sch'),
+                scheduleCategory: 'private',
+                studentName, locationId, status, date: dStr, startTime, endTime,
+                totalAmount, deductionAmount, netAmount, note, estCourseType
+              });
+            });
+            showToast(`已成功新增 ${targetDates.length} 堂排課`);
+          }
+
+          saveSchedules();
+          document.getElementById('scheduleModal').classList.add('hidden');
+          renderAll();
+        });
+
+        on('deleteScheduleBtn', 'onclick', () => {
+          const editId = document.getElementById('editScheduleId').value;
+          if (!editId) return;
+          state.schedules = state.schedules.filter(s => s.id !== editId);
+          saveSchedules();
+          document.getElementById('scheduleModal').classList.add('hidden');
+          renderAll();
+          showToast('已刪除該筆排課');
+        });
+
+        on('copyToMultiPasteBtn', 'onclick', () => {
+          const editId = document.getElementById('editScheduleId').value;
+          if (editId) window.startMultiPasteFromId(editId);
+        });
+
+        on('cancelMultiPasteBtn', 'onclick', () => {
+          state.multiPasteSource = null;
+          state.multiPasteDates = [];
+          updateMultiPasteBanner();
+          renderCalendarView();
+        });
+
+        on('confirmMultiPasteBtn', 'onclick', () => {
+          if (!state.multiPasteSource || state.multiPasteDates.length === 0) {
+            showToast('請先點選至少一個月曆日期');
+            return;
+          }
+          const src = state.multiPasteSource;
+          state.multiPasteDates.forEach(dStr => {
+            state.schedules.push({
+              ...src,
+              id: generateId('sch'),
+              date: dStr,
+              status: 'scheduled'
+            });
+          });
+          const count = state.multiPasteDates.length;
+          state.multiPasteSource = null;
+          state.multiPasteDates = [];
+          saveSchedules();
+          updateMultiPasteBanner();
+          renderAll();
+          showToast(`已批量貼上 ${count} 堂課程`);
+        });
+
+        // 團課彈窗
+        on('openAddGroupModalBtn', 'onclick', () => {
+          document.getElementById('editGroupScheduleId').value = '';
+          setTxt('groupModalTitle', '新增團課月結排課');
+          document.getElementById('inputGroupName').value = '';
+          document.getElementById('inputGroupDate').value = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-01`;
+          document.getElementById('inputGroupHeadcount').value = 6;
+          document.getElementById('inputGroupPerStudentFee').value = 300;
+          document.getElementById('inputGroupNetAmount').value = 1800;
+          document.getElementById('inputGroupNote').value = '';
+          document.getElementById('deleteGroupScheduleBtn').classList.add('hidden');
+          document.getElementById('groupScheduleModal').classList.remove('hidden');
+        });
+        on('closeGroupModalBtn', 'onclick', () => document.getElementById('groupScheduleModal').classList.add('hidden'));
+
+        const recalcGroupTotal = () => {
+          const hc = Number(document.getElementById('inputGroupHeadcount').value) || 0;
+          const fee = Number(document.getElementById('inputGroupPerStudentFee').value) || 0;
+          document.getElementById('inputGroupNetAmount').value = hc * fee;
+        };
+        on('inputGroupHeadcount', 'oninput', recalcGroupTotal);
+        on('inputGroupPerStudentFee', 'oninput', recalcGroupTotal);
+
+        on('groupScheduleForm', 'onsubmit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('editGroupScheduleId').value;
+          const name = document.getElementById('inputGroupName').value.trim();
+          const locationId = document.getElementById('inputGroupLocation').value;
+          const status = document.getElementById('inputGroupStatus').value;
+          const date = document.getElementById('inputGroupDate').value;
+          const startTime = document.getElementById('inputGroupStartTime').value;
+          const endTime = document.getElementById('inputGroupEndTime').value;
+          const groupHeadcount = Number(document.getElementById('inputGroupHeadcount').value) || 1;
+          const groupPerStudentFee = Number(document.getElementById('inputGroupPerStudentFee').value) || 0;
+          const netAmount = Number(document.getElementById('inputGroupNetAmount').value) || 0;
+          const note = document.getElementById('inputGroupNote').value.trim();
+
+          if (editId) {
+            const idx = state.schedules.findIndex(s => s.id === editId);
+            if (idx >= 0) {
+              state.schedules[idx] = {
+                ...state.schedules[idx],
+                studentName: name, locationId, status, date, startTime, endTime,
+                groupHeadcount, groupPerStudentFee, totalAmount: netAmount, netAmount, note
+              };
+            }
+          } else {
+            state.schedules.push({
+              id: generateId('grp'),
+              scheduleCategory: 'group',
+              studentName: name, locationId, status, date, startTime, endTime,
+              groupHeadcount, groupPerStudentFee, totalAmount: netAmount, netAmount, note
+            });
+          }
+
+          saveSchedules();
+          document.getElementById('groupScheduleModal').classList.add('hidden');
+          renderAll();
+          showToast('已儲存團課紀錄');
+        });
+
+        on('deleteGroupScheduleBtn', 'onclick', () => {
+          const editId = document.getElementById('editGroupScheduleId').value;
+          state.schedules = state.schedules.filter(s => s.id !== editId);
+          saveSchedules();
+          document.getElementById('groupScheduleModal').classList.add('hidden');
+          renderAll();
+          showToast('已刪除團課');
+        });
+
+        // 學員檔案表單
+        on('studentForm', 'onsubmit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('stuEditId').value;
+          const name = document.getElementById('stuNameInput').value.trim();
+          if (!name) return;
+
+          const payload = {
+            name,
+            defaultLocationId: document.getElementById('stuDefaultLocationSelect').value,
+            defaultCourseType: document.getElementById('stuDefaultCourseSelect').value,
+            purchasedClasses: Number(document.getElementById('stuPurchasedInput').value) || 0,
+            priorUsedClasses: Number(document.getElementById('stuPriorUsedInput').value) || 0,
+            packageFee: Number(document.getElementById('stuPackageFeeInput').value) || 0,
+            paymentMethod: document.getElementById('stuPaymentMethodInput').value
+          };
+
+          const existingIdx = state.students.findIndex(s => (editId && s.id === editId) || s.name === name);
+          if (existingIdx >= 0) {
+            state.students[existingIdx] = { ...state.students[existingIdx], ...payload };
+            showToast(`已更新學員「${name}」檔案`);
+          } else {
+            state.students.push({ id: generateId('stu'), renewals: [], ...payload });
+            showToast(`已新增學員「${name}」`);
+          }
+
+          document.getElementById('stuEditId').value = '';
+          document.getElementById('studentForm').reset();
+          document.getElementById('cancelStuEditBtn').classList.add('hidden');
+          setTxt('saveStuBtn', '新增學員檔案');
+          saveStudents();
+          renderAll();
+        });
+
+        on('cancelStuEditBtn', 'onclick', () => {
+          document.getElementById('stuEditId').value = '';
+          document.getElementById('studentForm').reset();
+          document.getElementById('cancelStuEditBtn').classList.add('hidden');
+          setTxt('saveStuBtn', '新增學員檔案');
+        });
+
+        // 續課加購表單
+        on('closeRenewModalBtn', 'onclick', closeRenewStudentModal);
+        on('cancelRenewModalBtn', 'onclick', closeRenewStudentModal);
+        on('renewStudentForm', 'onsubmit', (e) => {
+          e.preventDefault();
+          const stuId = document.getElementById('renewStuId').value;
+          const stuName = document.getElementById('renewStuNameHidden').value;
+          const addClasses = Number(document.getElementById('renewAddClassesInput').value) || 0;
+          const addFee = Number(document.getElementById('renewAddFeeInput').value) || 0;
+          const renewDate = document.getElementById('renewDateInput').value;
+          const payMethod = document.getElementById('renewPaymentSelect').value;
+
+          let stu = state.students.find(s => (stuId && s.id === stuId) || s.name === stuName);
+          if (!stu) {
+            stu = {
+              id: generateId('stu'),
+              name: stuName,
+              defaultLocationId: state.locations[0]?.id,
+              defaultCourseType: '1v1',
+              purchasedClasses: 0,
+              priorUsedClasses: 0,
+              packageFee: 0,
+              paymentMethod: payMethod,
+              renewals: []
+            };
+            state.students.push(stu);
+          }
+
+          stu.purchasedClasses = (Number(stu.purchasedClasses) || 0) + addClasses;
+          stu.packageFee = (Number(stu.packageFee) || 0) + addFee;
+          stu.paymentMethod = payMethod;
+          if (!Array.isArray(stu.renewals)) stu.renewals = [];
+          stu.renewals.push({ date: renewDate, addClasses, addFee, paymentMethod: payMethod });
+
+          saveStudents();
+          closeRenewStudentModal();
+          renderAll();
+          showToast(`「${stuName}」已續課 +${addClasses} 堂`);
+        });
+
+        // 學員圖表匯出彈窗
+        on('closeStudentReportBtn', 'onclick', () => document.getElementById('studentReportModal').classList.add('hidden'));
+        on('exportStudentPngBtn', 'onclick', exportStudentReportAsPNG);
+        on('exportStudentCsvBtn', 'onclick', () => {
+          const stuName = state.currentReportStudentName;
+          const records = state.schedules.filter(s => s.scheduleCategory !== 'group' && s.studentName === stuName);
+          const csvRows = [['學員姓名', '日期', '開始時間', '結束時間', '地點', '狀態', '總金額', '實拿金額']];
+          records.forEach(r => csvRows.push([r.studentName, r.date, r.startTime, r.endTime, getLocationObj(r.locationId).name, r.status, r.totalAmount, r.netAmount]));
+          const csvContent = '\uFEFF' + csvRows.map(e => e.join(',')).join('\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${stuName}_上課明細.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        // 地點新增與級距儲存
+        on('addLocationBtn', 'onclick', () => {
+          const input = document.getElementById('newLocationNameInput');
+          const name = input.value.trim();
+          if (!name) return;
+          state.locations.push({
+            id: generateId('loc'),
+            name,
+            colorId: state.selectedQuickColor,
+            isEst: name.toUpperCase().includes('EST')
+          });
+          input.value = '';
+          saveLocations();
+          renderAll();
+          showToast(`已新增地點「${name}」`);
+        });
+
+        on('customLocationHexPicker', 'onchange', (e) => {
+          state.selectedQuickColor = e.target.value;
+          renderManageLocationsList();
+        });
+
+        on('estCalcModeSelect', 'onchange', (e) => {
+          state.estCalcMode = e.target.value;
+          saveSettings();
+          renderAll();
+        });
+
+        on('addEstTierBtn', 'onclick', () => {
+          const last = state.estTiers[state.estTiers.length - 1] || { max: 90, rate: 400 };
+          state.estTiers.push({ min: last.max + 1, max: last.max + 30, rate: last.rate + 100 });
+          renderEstTierTab();
+        });
+
+        on('saveEstTiersBtn', 'onclick', () => {
+          document.querySelectorAll('.tier-input').forEach(inp => {
+            const idx = Number(inp.dataset.tierIdx);
+            const field = inp.dataset.tierField;
+            if (state.estTiers[idx]) state.estTiers[idx][field] = Number(inp.value) || 0;
+          });
+          saveEstTiers();
+          renderAll();
+          showToast('已儲存 EST 階梯級距');
+        });
+
+        // 本月 CSV 匯出 & 清空重設
+        on('exportCsvBtn', 'onclick', () => {
+          const records = getFilteredMonthSchedules();
+          const csvRows = [['日期', '開始時間', '結束時間', '學員/團課', '地點', '狀態', '總金額', '實拿金額', '備註']];
+          records.forEach(r => csvRows.push([r.date, r.startTime, r.endTime, r.studentName, getLocationObj(r.locationId).name, r.status, r.totalAmount, r.netAmount, r.note || '']));
+          const csvContent = '\uFEFF' + csvRows.map(e => e.join(',')).join('\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `COACH_STUDIO_${state.currentYear}_${state.currentMonth + 1}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        on('clearAllDataBtn', 'onclick', () => {
+          if (!confirm('確定要清空所有排課與學員紀錄嗎？此動作無法復原。')) return;
+          state.schedules = [];
+          state.students = [];
+          saveSchedules();
+          saveStudents();
+          renderAll();
+          showToast('已清空資料');
+        });
+
+        // 主題配色與品牌名稱
+        on('themePaletteBtn', 'onclick', () => {
+          document.getElementById('brandTitleInput').value = state.brandTitle;
+          document.getElementById('brandSubtitleInput').value = state.brandSubtitle;
+          const box = document.getElementById('uiThemeOptions');
+          box.innerHTML = UI_THEMES.map(t => `
+            <button type="button" onclick="window.selectUiTheme('${t.id}')" class="p-2.5 rounded-2xl border text-left flex items-center gap-2 cursor-pointer ${
+              state.uiThemeId === t.id ? 'border-studio-primary ring-1 ring-studio-primary' : 'border-studio-border'
+            }" style="background-color: ${t.bg};">
+              <span class="w-4 h-4 rounded-full" style="background-color: ${t.primary};"></span>
+              <span class="text-xs font-bold" style="color: ${t.text};">${t.name}</span>
+            </button>
+          `).join('');
+          document.getElementById('themeSettingsModal').classList.remove('hidden');
+        });
+        on('editBrandTrigger', 'onclick', () => document.getElementById('themePaletteBtn').click());
+        on('closeThemeModalBtn', 'onclick', () => document.getElementById('themeSettingsModal').classList.add('hidden'));
+        on('saveBrandAndThemeBtn', 'onclick', () => {
+          state.brandTitle = document.getElementById('brandTitleInput').value.trim() || 'COACH STUDIO';
+          state.brandSubtitle = document.getElementById('brandSubtitleInput').value.trim() || 'SCHEDULE & COMMISSION LAB';
+          setTxt('brandTitleDisplay', state.brandTitle);
+          setTxt('brandSubtitleDisplay', state.brandSubtitle);
+          saveSettings();
+          document.getElementById('themeSettingsModal').classList.add('hidden');
+          window.showToast('已套用版面設定');
+        });
+
+        // 手機 / 平板跨裝置雲端同步彈窗
+        on('openCloudSyncModalBtn', 'onclick', () => {
+          const savedRoom = localStorage.getItem('coach_studio_sync_room_v1') || (window.coachCloudBridge && window.coachCloudBridge.roomCode) || '';
+          document.getElementById('cloudSyncRoomInput').value = savedRoom;
+          document.getElementById('cloudSyncModal').classList.remove('hidden');
+        });
+        on('closeCloudSyncModalBtn', 'onclick', () => document.getElementById('cloudSyncModal').classList.add('hidden'));
+        on('cloudSyncForm', 'onsubmit', async (e) => {
+          e.preventDefault();
+          const roomCode = document.getElementById('cloudSyncRoomInput').value.trim();
+          if (window.coachCloudBridge) {
+            await window.coachCloudBridge.connectRoom(roomCode);
+          }
+          document.getElementById('cloudSyncModal').classList.add('hidden');
+        });
+        on('manualPullCloudBtn', 'onclick', async () => {
+          const roomCode = document.getElementById('cloudSyncRoomInput').value.trim();
+          if (window.coachCloudBridge) {
+            await window.coachCloudBridge.connectRoom(roomCode);
+          }
+        });
+        on('disconnectCloudSyncBtn', 'onclick', () => {
+          if (window.coachCloudBridge) {
+            window.coachCloudBridge.disconnect();
+          }
+          document.getElementById('cloudSyncRoomInput').value = '';
+          document.getElementById('cloudSyncModal').classList.add('hidden');
+        });
+
+        on('generateSyncCodeBtn', 'onclick', () => {
+          const rand = `coach-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}`;
+          document.getElementById('cloudSyncRoomInput').value = rand;
+          window.showToast('已產生專屬同步空間代號');
+        });
+
+        on('copySyncCodeBtn', 'onclick', () => {
+          const input = document.getElementById('cloudSyncRoomInput');
+          if (!input || !input.value.trim()) {
+            window.showToast('請先輸入或產生同步空間代號');
+            return;
+          }
+          input.select();
+          document.execCommand('copy');
+          window.showToast('已複製同步空間代號');
+        });
+
+        on('exportBackupJsonBtn', 'onclick', () => {
+          try {
+            const dataStr = JSON.stringify(window.buildCloudWorkspacePayload(), null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `COACH_STUDIO_備份_${state.currentYear}_${state.currentMonth + 1}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            window.showToast('已匯出資料備份檔');
+          } catch (err) {
+            console.error('匯出備份失敗：', err);
+            window.showToast('匯出備份失敗');
+          }
+        });
+
+        on('importBackupJsonBtn', 'onclick', () => {
+          const fileInput = document.getElementById('importBackupFileInput');
+          if (fileInput) fileInput.click();
+        });
+
+        on('importBackupFileInput', 'onchange', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(String(ev.target.result || '{}'));
+              window.applyCloudWorkspacePayload(parsed);
+              triggerCloudAutoSync();
+              window.showToast('已成功匯入備份資料');
+            } catch (err) {
+              console.error('匯入備份檔格式錯誤：', err);
+              window.showToast('備份檔格式無效，請選擇正確的 JSON 檔');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      window.selectUiTheme = function (themeId) {
+        state.uiThemeId = themeId;
+        applyUiTheme(themeId);
+        document.getElementById('themePaletteBtn').click();
+      };
+
+      function renderAll() {
+        renderLocationDropdownsAndLegend();
+        renderStatsOverview();
+        renderCalendarView();
+        renderListView();
+        renderStudentsTab();
+        renderEstAttendanceSheet();
+        renderEstTierTab();
+        renderManageLocationsList();
+        updateStudentDatalist();
+        window.switchMainTab(state.activeTab);
+      }
+
+      loadAllData();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
